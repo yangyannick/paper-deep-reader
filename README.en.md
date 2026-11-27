@@ -6,7 +6,7 @@
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-Claude_Code_%7C_Codex_%7C_Cursor_%7C_Antigravity-B86B52.svg)](#quick-start)
 [![Output](https://img.shields.io/badge/Output-Single--File_Interactive_HTML-5E8C61.svg)](#live-preview)
 
-An Agent Skill that turns a research paper PDF (local file, arXiv, Open-Access DOI, or Zotero item) into a **single-file interactive HTML deep-reading monograph** designed to **fully replace reading the source PDF while being far clearer to follow**—preserving every section, equation, figure, table, and appendix alongside obstacle-driven figure reading guides, hoverable equation symbols, step-through diagrams, equation-grounded labs, and highlight/note tools.
+An Agent Skill that turns a research paper PDF (local file, arXiv, Open-Access DOI, or Zotero item) into a **single-file interactive HTML deep-reading monograph** designed to **fully replace reading the source PDF while being far clearer to follow**—preserving every section, equation, figure, table, and appendix alongside box-by-box figure reading guides, hoverable equation symbols, step-through diagrams, equation-grounded interactive labs, and highlight/note tools.
 
 ---
 
@@ -15,7 +15,7 @@ An Agent Skill that turns a research paper PDF (local file, arXiv, Open-Access D
 - **Online Interactive Demos (GitHub Pages)**: [Vaswani et al. (2017) *Attention Is All You Need* (English)](https://yangyannick.github.io/paper-deep-reader/examples/vaswani-2017-attention-en.html) · [简体中文版](https://yangyannick.github.io/paper-deep-reader/examples/vaswani-2017-attention-zh.html)
 - **Original Paper (Open Access)**: [Vaswani et al. (2017), *Attention Is All You Need* (NeurIPS 2017 / `arXiv:1706.03762v7`, 15 pp. with Attention Visualizations Appendix)](https://arxiv.org/abs/1706.03762)
 
-Generated natively from the complete 15-page `arXiv:1706.03762v7` preprint (covering all 5 original figures, 4 tables, and appendix visualizations; ~1.27 MB English / ~1.15 MB Chinese single-file HTML, no server or build step required). Pass `arXiv:1706.03762` to `$paper-deep-reader` to reproduce.
+Generated natively from the complete 15-page `arXiv:1706.03762v7` preprint (covering all 5 original figures, 4 tables, and appendix visualizations; ~1.27 MB English / ~1.16 MB Chinese single-file HTML, no server or build step required). Pass `arXiv:1706.03762` to `$paper-deep-reader` to reproduce.
 
 | Editorial Hero, Core Overview & Clickable Paper Panorama | Equation-Grounded Interactive Lab & Multi-Head Mechanics |
 | :---: | :---: |
@@ -27,11 +27,11 @@ Generated natively from the complete 15-page `arXiv:1706.03762v7` preprint (cove
 
 ## Core Features
 
-- **Full source-layer coverage & automated inventory audit**: Prefers the most complete paper edition and visually verifies every PDF page; `extract_pdf.py` emits `source_inventory.json` and `qa_static.py --inventory` verifies every source figure and table is visibly accounted for via `data-src`.
-- **High-DPI originals paired with path-anchored reading guides**: Redraws data-backed plots in Morandi vector SVG while keeping complex architectures/schematics at 240 DPI paired with a bottom-to-top/left-to-right `.fig-guide` breakdown (side-by-side `.fig-split` for portrait figures, stacked for landscapes).
-- **Interactive step-through cards & question-driven labs**: Clickable whole-paper panoramas, `.fig-steps` diagrams with hover-preview and click-to-step stage cards (synced live inside the pan/zoom Lightbox), and bespoke `--extra-js` parameter labs with zero dead controls.
-- **Equation symbol lookup & 3-color annotations**: Hover directly over rendered KaTeX math for instant symbol definitions, pin and drag a searchable floating symbol sheet, highlight passages in 3 colors, take wide-screen margin notes, and export cleanly to Markdown.
-- **Multi-source input & single-file delivery**: Supports local PDFs, arXiv, Open-Access DOIs, and Zotero 7+, bundling everything into one self-contained `.html` file (Warm Paper Light / Midnight Slate Dark, clean print CSS, and optional `--offline-katex` for air-gapped math).
+- **Complete paper coverage with page-by-page verification**: Prefers the most complete paper edition, renders every PDF page to verify equations, tables, and footnotes visually, and checks every source figure, table, and appendix so nothing is silently dropped.
+- **High-DPI original figures with structured reading guides**: Redraws data-backed charts as clean Morandi vector SVGs while preserving complex architecture and mechanism diagrams at 240 DPI paired with flow-ordered box-by-box reading guides (side-by-side for portrait figures, stacked for landscapes).
+- **Interactive step-through diagrams & equation-grounded labs**: Clickable whole-paper panoramas, worked-example steppers where hovering or clicking stage cards previews and jumps steps (synced live inside the pan/zoom Lightbox), and custom interactive parameter labs backed by the paper's equations.
+- **Equation symbol lookup & 3-color annotations**: Hover directly over rendered math for instant symbol definitions, pin and drag a searchable floating symbol sheet, highlight passages in 3 colors, take wide-screen margin notes, and export cleanly to Markdown.
+- **Cross-discipline multi-source input & single-file delivery**: Works across STEM, biomedicine, economics, and social sciences from local PDFs, arXiv, Open-Access DOIs, or Zotero 7+, bundling everything into one self-contained `.html` file (Light/Dark themes, clean print CSS, optional air-gapped offline math).
 
 ---
 
@@ -78,24 +78,24 @@ pip install -r requirements.txt
 
 ### In an Agent Session
 
-**1. arXiv Paper (Deep Learning / Architecture Paper)**
+**1. One-Line Deep Read (arXiv Paper — Zero Configuration)**
 ```text
-Use $paper-deep-reader on arXiv:1706.03762 (Attention Is All You Need) in English. Cover all 5 original figures (including appendix visualizations) and 4 tables, pair original architecture figures with path-anchored reading guides, and include an interactive scaling lab and 3-token step-through walkthrough.
+Use $paper-deep-reader on arXiv:1706.03762 in English.
 ```
 
-**2. Open-Access DOI (Signal Processing / Scientific Computing / Compression Paper)**
+**2. Open-Access DOI (With Custom Focus)**
 ```text
-Use $paper-deep-reader on DOI 10.1051/0004-6361/201629565 (Dysco). Include a clickable paper panorama, a worked-example step-through pipeline, an interactive quantization/dithering lab, and inline sortable data tables.
+Use $paper-deep-reader on DOI 10.1051/0004-6361/201629565 (Dysco). Focus on unpacking the quantization/dithering error equations with an interactive parameter comparison lab.
 ```
 
-**3. Zotero Local Library (With Existing Notes)**
+**3. Cross-Discipline Paper (Economics / Social Science / Biomedicine / Experimental Science)**
 ```text
-Use $paper-deep-reader to read "Attention Is All You Need" from my Zotero library, and incorporate my Zotero notes into the closing limitations and implications section.
+Use $paper-deep-reader on ./papers/policy-did-2024.pdf. Clarify the causal identification assumptions, translate the headline regression coefficients into concrete real-world magnitudes, and map external-validity boundaries.
 ```
 
-**4. Local PDF & Domain-Transfer Engineering Audit**
+**4. Zotero Local Library & Research Transfer**
 ```text
-Use $paper-deep-reader on ./papers/bitshuffle-2015.pdf. In the closing section, evaluate how it transfers to 16-bit high-rate scientific DAQ streams, including memory overhead and failure boundaries.
+Use $paper-deep-reader to read "Attention Is All You Need" from my Zotero library, incorporate my existing Zotero notes, and evaluate how it transfers to long-horizon time-series modeling.
 ```
 
 **5. Air-Gapped Offline Archive**
@@ -129,7 +129,7 @@ python scripts/qa_browser_shots.py --html examples/vaswani-2017-attention-en.htm
 
 ## Workflow & Repository Layout
 
-The skill runs in four stages: **1. Source grounding, all-page visual verification & internal reading plan** → **2. Source-layer + obstacle-driven reading-aid synthesis** → **3. Redrawn plots, high-DPI original crops, interactive diagrams & single-file assembly** → **4. Static coverage QA + 1440px browser visual audit**.
+The skill runs in four stages: **1. All-page visual verification & figure/table inventory** → **2. Faithful full-paper synthesis with on-demand reading aids** → **3. Figure reading guides, redrawn plots, interactive diagrams & single-file assembly** → **4. Coverage QA + 1440px browser visual audit**.
 
 ```text
 paper-deep-reader/

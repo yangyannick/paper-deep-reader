@@ -6,7 +6,7 @@
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-Claude_Code_%7C_Codex_%7C_Cursor_%7C_Antigravity-B86B52.svg)](#快速开始)
 [![Output](https://img.shields.io/badge/Output-Single--File_Interactive_HTML-5E8C61.svg)](#效果预览)
 
-一个面向科研论文深度精读的 Agent Skill。输入本地 PDF、arXiv、开放获取 DOI 或 Zotero 文献，将其转化为**可完全替代原文、又更易于读懂的单文件交互式 HTML 精读长文**——完整保留原文论证、公式、图表与附录，并按实际阅读障碍按需配备逐框读图指南、可悬停查符号的公式、步进推演流程图、定制交互实验与高亮批注工作台。
+一个面向科研论文深度精读的 Agent Skill。输入本地 PDF、arXiv、开放获取 DOI 或 Zotero 文献，将其转化为**可完全替代原文、又更易于读懂的单文件交互式 HTML 精读长文**——完整保留原文论证、公式、图表与附录，并按需配备原图逐框拆解、可悬停查符号的公式、步进推演流程图、定制交互实验与高亮批注工作台。
 
 ---
 
@@ -15,7 +15,7 @@
 - **在线交互预览（GitHub Pages）**：[Vaswani et al. (2017) *Attention Is All You Need* 中文完整精读](https://yangyannick.github.io/paper-deep-reader/examples/vaswani-2017-attention-zh.html) · [English Version](https://yangyannick.github.io/paper-deep-reader/examples/vaswani-2017-attention-en.html)
 - **原论文对照（开放获取）**：[Vaswani et al. (2017), *Attention Is All You Need*（NeurIPS 2017 / `arXiv:1706.03762v7`，15 页完整版含注意力可视化附录）](https://arxiv.org/abs/1706.03762)
 
-示例基于 15 页完整版 `arXiv:1706.03762v7` 原生生成（含全部 5 幅原文图、4 张原文表与附录），中文单文件约 1.15 MB、英文单文件约 1.27 MB，双击即可在浏览器中打开；也可直接将 `arXiv:1706.03762` 交给 `$paper-deep-reader` 复现。
+示例基于 15 页完整版 `arXiv:1706.03762v7` 原生生成（含全部 5 幅原文图、4 张原文表与附录），中文单文件约 1.16 MB、英文单文件约 1.27 MB，双击即可在浏览器中打开；直接将 `arXiv:1706.03762` 交给 `$paper-deep-reader` 即可复现。
 
 | 刊物排版、核心速览与可点击全文全景图 | 公式驱动交互实验台与 5 步数值微例推演 |
 | :---: | :---: |
@@ -27,11 +27,11 @@
 
 ## 核心特性
 
-- **原文层完整覆盖与自动清点**：优先选用最全版本，全页转图逐页核对公式、表格与脚注；`extract_pdf.py` 自动输出原文图表清单，`qa_static.py --inventory` 核查每张原图原表是否均有交代，绝不静默遗漏。
-- **保真原图 + 路径锚定读图拆解**：数据统计图按 Morandi 风格重绘；复杂架构与机制原图以 240 DPI 高清保留，并按流向配「英文原标 → 中文译名 + 图形符号解码」读图指南（竖图自动左图右解，横图上图下解）。
-- **交互式步进图解与问题驱动实验台**：支持全文全景点击跳转、阶段卡片悬停预览与点击跳步的 `.fig-steps` 推演图（含灯箱内同步操作），以及按论文显式公式定制的零死控件交互实验。
+- **全篇无遗漏覆盖与逐页视觉核验**：优先选取最完整版本，全页转图逐页核对公式、表格与脚注，自动清点原文全部图表与附录并核查落点，既不编造数据也不静默漏图。
+- **高清原图配逐框读图指南**：定量统计图按 Morandi 风格重绘为清晰矢量图；复杂架构、实验通路等原图以 240 DPI 高清保留，并按流向逐框对照英文原标与图形符号（竖图左图右解、横图上图下解）。
+- **可点可演的机理图解与定制实验台**：提供可点击跳转的全文全景图、悬停预览/点击跳步的具象推演流程图（灯箱内同步可操作），以及基于论文显式公式构建的即时交互实验。
 - **公式符号速查与三色高亮批注**：公式原位悬停即看符号释义，支持置顶拖动的悬浮符号表、三色划词高亮、宽屏页边旁注与 Markdown 一键导出。
-- **多源输入与单文件交付**：原生支持本地 PDF、arXiv、开放获取 DOI 与 Zotero 7+，输出单个自包含 HTML（Warm Paper 浅色 / Midnight Slate 深色、纯净打印，附加 `--offline-katex` 可纯断网阅读）。
+- **全学科多源直读与单文件交付**：适配理工、生物医学、经济社科等各类论文，原生支持本地 PDF、arXiv、开放获取 DOI 与 Zotero 7+，输出单个自包含 HTML（浅/深双主题、纯净打印，支持纯断网归档）。
 
 ---
 
@@ -78,27 +78,27 @@ pip install -r requirements.txt
 
 ### 在对话中调用
 
-**1. arXiv 论文（深度学习 / 架构类论文）**
+**1. 一句话直接精读（arXiv 论文，零配置自动出全套）**
 ```text
-使用 $paper-deep-reader 深度精读 arXiv:1706.03762（Attention Is All You Need），完整覆盖全部 5 张原图（含附录可视化）与 4 张表，为架构原图配路径锚定读图拆解，并加入缩放点积交互实验台与 3 词元步进数值推演。
+使用 $paper-deep-reader 精读 arXiv:1706.03762
 ```
 
-**2. 开放获取 DOI（信号处理 / 科学计算 / 编解码类论文）**
+**2. 开放获取 DOI（按需补充侧重点）**
 ```text
-使用 $paper-deep-reader 深度精读 DOI 10.1051/0004-6361/201629565（Dysco），包含全文脉络全景图、带数值微例的步进流程图、定制量化抖动参数实验室与行内可筛选排序数据表。
+使用 $paper-deep-reader 精读 DOI 10.1051/0004-6361/201629565（Dysco），重点拆解量化抖动误差公式并配交互式参数对比实验。
 ```
 
-**3. 从 Zotero 读取文献并融合已有笔记**
+**3. 跨学科论文（社科 / 生物医学 / 物理实验等）**
 ```text
-使用 $paper-deep-reader 读取我 Zotero 里的《Attention Is All You Need》，并把我已有的 Zotero 笔记结合进文末的局限与延伸启示部分。
+使用 $paper-deep-reader 精读 ./papers/policy-did-2024.pdf，重点理清因果识别假设、核心回归系数的现实含义与外推适用边界。
 ```
 
-**4. 本地 PDF 并分析领域迁移边界**
+**4. 从 Zotero 读取文献并融合个人研究方向**
 ```text
-使用 $paper-deep-reader 精读 ./papers/bitshuffle-2015.pdf，在文末结合我的研究方向（16-bit 高速科学采集数据流的实时无损压缩）分析可迁移点、内存开销与失效边界。
+使用 $paper-deep-reader 读取我 Zotero 里的《Attention Is All You Need》，结合我的已有笔记，并在文末分析迁移到长序列时序建模时的瓶颈与适配方向。
 ```
 
-**5. 输出全英文或 100% 离线归档版**
+**5. 输出全英文或 100% 断网离线版**
 ```text
 Use $paper-deep-reader on arXiv:1706.03762 and write the entire standalone interactive HTML monograph in English with --offline-katex enabled.
 ```
@@ -129,7 +129,7 @@ python scripts/qa_browser_shots.py --html examples/vaswani-2017-attention-zh.htm
 
 ## 工作流与目录结构
 
-整体按四步推进：**① 源文献落地、全页视觉核对与内部阅读规划单** → **② 原文层与按需辅读层成文** → **③ 统计图重绘、高清原图裁剪、交互图示与单文件组装** → **④ 静态覆盖核查与 1440px 浏览器双层质检**。
+整体按四步推进：**① 全页视觉核对与图表清点** → **② 忠实正文编撰与按需辅读撰写** → **③ 原图拆解、统计图重绘、交互图示与单文件组装** → **④ 图表覆盖与 1440px 浏览器双层质检**。
 
 ```text
 paper-deep-reader/
