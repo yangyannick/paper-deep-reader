@@ -1,4 +1,4 @@
-# Academic Writing & Content Architecture Guide (v2.2.0)
+# Academic Writing & Content Architecture Guide (v2.3.0)
 
 Single source of truth for **content architecture, Source vs. Mentor layer separation, difficulty-weighted pacing, anti-repetition, and cross-language academic prose** in `paper-deep-reader`.
 
@@ -71,7 +71,7 @@ Before drafting, classify every section into three weights so the reader immedia
 
 - **Headings**: Follow the paper's arc in plain, direct language (questions or clear topic phrases); tag corresponding source sections with `<span class="src-sec">§3</span>` inside `<h2>` / `<h3>`.
 - **Claims & Background**: Translate definitions, hypotheses, theorems, and central claims faithfully with exact qualifiers intact. Background prose may be tightened without dropping citations or claims; avoid adding duplicate summary tables if a source table later covers the same comparison.
-- **Equations (`.eq-box`)**: Include all numbered source equations preserving exact numbers (`式 (N)` / `Eq. (N)`). Extracted unnumbered prose relations receive descriptive semantic labels—never fake equation numbers. Cross-link naturally via `<a class="xref">`. Add a concise `.eq-note` **only** when local variables or non-obvious structural roles need unpacking; never repeat it in the adjacent paragraph.
+- **Equations (`.eq-box` & Math Typography)**: Include all numbered source equations preserving exact numbers (`式 (N)` / `Eq. (N)`). Extracted unnumbered prose relations receive descriptive semantic labels—never fake equation numbers. Cross-link naturally via `<a class="xref">`. Add a concise `.eq-note` **only** when local variables or non-obvious structural roles need unpacking; never repeat it in the adjacent paragraph. Reserve inline math (`$...$`) strictly for brief single-line symbols, short expressions, or compact inline relations that sit comfortably within normal line height; promote any complex, multi-row, tall, or multi-step equation to display math (`$$...$$`)—in body prose, `.eq-box`, and `.aside-note` alike—so formulas never break awkwardly mid-equation or crowd adjacent lines.
 - **Tables (`.table-wrap`)**: Preserve all source tables inline where discussed (`<table data-interactive>` when ≥5 comparable rows); fold 30+ row listings into `<details class="deep-dive">`.
 - **Figures**: Account for every source figure visibly (zero silent omissions); see `references/diagram-and-layout-guide.md` §2 for forms and mandatory `data-src` tagging.
 - **Appendices & Footnotes**: Cover appendices (collapsible in `deep-dive`). Fold substantive footnotes inline beside the claim they justify (e.g., an inline derivation, exclusion criterion, or measurement caveat).

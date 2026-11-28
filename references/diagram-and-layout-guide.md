@@ -1,20 +1,20 @@
-# Visual Design System, Figures & Interactive Contract (v2.2.0)
+# Visual Design System, Figures & Interactive Contract (v2.3.0)
 
 Single source of truth for **source figure presentation, `.diag-svg` craft, declarative `widgets.js` markup, Concept-First bespoke interactivity, and native Morandi CSS skin primitives** across Simplified Chinese and English (`<html lang>`).
 
-## 1. Warm Paper Morandi & Midnight Slate Palette Contract
+## 1. Three-Theme Morandi Palette Contract (Warm Paper / Clean White / Midnight Slate)
 
-Use CSS variables and `.diag-svg` helper classes inside custom diagrams and interactive widgets so they automatically adapt between Warm Paper Light and Midnight Slate Dark modes (never hardcode `#FFFFFF` / `#000000` backgrounds or inks inside custom SVGs):
+Use CSS variables and `.diag-svg` helper classes inside custom diagrams and interactive widgets so they automatically adapt across **Warm Paper** (`#F7F5F0`, default), **Clean White** (`#FFFFFF`, `data-theme="white"`), and **Midnight Slate Dark** (`#1B2028`, `data-theme="dark"`) modes (never hardcode `#FFFFFF` / `#000000` backgrounds or inks inside custom SVGs):
 
-| Role | Light Hex | Dark Hex | CSS Var / `.diag-svg` Class |
+| Role | Light Hex (Paper / White) | Dark Hex | CSS Var / `.diag-svg` Class |
 |---|---|---|---|
-| Page Ground | `#F7F5F0` | `#1B2028` | `var(--paper)` |
-| Card / Node Surface | `#FBF9F5` | `#272F3B` | `.d-card` (`--surface-tint` / `--border-strong`) |
-| Primary / Muted Ink | `#1C1917` / `#6B655E` | `#ECF1F7` / `#8E9DB0` | `var(--ink)` / `.d-muted`, `.d-edge` |
+| Page Ground | `#F7F5F0` / `#FFFFFF` | `#1B2028` | `var(--paper)` |
+| Card / Node Surface | `#FBF9F5` / `#F7F8FA` | `#272F3B` | `.d-card` (`--surface-tint` / `--border-strong`) |
+| Primary / Muted Ink | `#1C1917` / `#666059` | `#ECF1F7` / `#93A2B5` | `var(--ink)` / `.d-muted`, `.d-edge` |
 | Scholarly Teal (Primary Focus / Active) | `#265867` (`#EEF5F7`) | `#7AB3C4` | `.d-teal` / `.d-edge-hot` |
-| Muted Sage (Positive Effect / Verified) | `#2A7A68` (`#EFF8F5`) | `#7FB5A5` | `.d-sage` |
-| Muted Terracotta (Risk / Trade-off / Contrast) | `#C85A3F` (`#FDF3F0`) | `#C98B7D` | `.d-terra` |
-| Warm Ochre (Caution / Condition / Highlight) | `#A66E38` (`#FDF7EE`) | `#C5A77B` | `.d-ochre` |
+| Muted Sage (Positive Effect / Verified) | `#246E5E` (`#EFF8F5`) | `#7FB5A5` | `.d-sage` |
+| Muted Terracotta (Risk / Trade-off / Contrast) | `#B54B32` (`#FDF3F0`) | `#C98B7D` | `.d-terra` |
+| Warm Ochre (Caution / Condition / Highlight) | `#925E2C` (`#FDF7EE`) | `#C5A77B` | `.d-ochre` |
 
 *(Matplotlib SVGs and cropped raster images stay on light paper in light mode and receive a zero-reflow warm plate in dark mode via `theme-morandi.css`—never invert statistical charts.)*
 
@@ -86,7 +86,7 @@ Opens on the **final state (`N / N`)**; Play replays `1 → N`. Stage cards carr
 - **`data-set-view`**: Put `data-view="after"` on `<figure>`, `.view-switch` buttons with `data-set-view="before"|"after"`, and matching `[data-view-panel="before"|"after"]` SVG `<g>` or wrapper `<div>`s. Never put inline `style="display:none"` or `hidden` on `[data-view-panel]`.
 - **`data-ref` / `data-ref-node`**: Pair prose `<span class="ref-term" data-ref="k">` with SVG `data-ref-node="k"`. Prose hover highlights SVG only (never triggers stepper preview).
 - **`<table data-sym-table>`**: Columns `[Symbol, Value/Domain, Meaning]` (optional `tr[data-sym-def="x, x_i"]`). Auto-binds hover quick-cards onto rendered KaTeX (`$$...$$` and `$...$`) plus the rail-aligned / left-dockable `Σ 符号` sheet.
-- **`<table data-interactive>`**: Inside `.table-wrap[data-src="tab1"][data-table-title="原文表 1 · ..."]`. Auto-adds search, row count, CSV copy, and sort (pins `.row-total`; skips merged headers or `<5` rows). Add `th[data-better="high"|"low"]` **only** on comparable common-scale metrics.
+- **`<table data-interactive>`**: Inside `.table-wrap[data-src="tab1"][data-table-title="原文表 1 · ..."]`. Auto-adds search, row count, CSV copy, and sort (pins `.row-total`; skips merged headers or `<5` rows). Add `th[data-better="high"|"low"]` **only** on comparable common-scale metrics. Across all non-symbol academic tables, `widgets.js` automatically keeps the first column left-aligned and centers numeric or compact-value columns (both `<th>` and `<td>` synced, while long-prose columns stay left-aligned; override any cell/column with `.col-l` / `.col-c` or `table[data-align="manual"]`).
 - **Drawers, Asides & Jumps**: `<details class="deep-dive"><summary>标题 <span class="pill">附录</span></summary><div class="deep-dive-body">...</div></details>`; `<div class="aside-note"><span class="aside-tag">直觉</span>...</div>`; `<a class="xref" href="#eq-1">式 (1)</a>`; `data-jump="#sec-02"`.
 
 ---
@@ -107,15 +107,14 @@ Opens on the **final state (`N / N`)**; Play replays `1 → N`. Stage cards carr
 4. **Honest Scope Footnote**: Use exact paper equations, models, or measured data whenever available; when part of a visual uses an illustrative example to demonstrate a mechanism, state that cleanly in a single `.lab-caption` line at the bottom of `.lab-box`—never conflate illustrative values with measured paper results.
 
 ### Zero-Mold Morandi Skin Primitives *(Optional Lego Palette — Use Only What the Concept Needs)*
-The **only** shared outer wrapper is `<div class="lab-box" id="lab-wN">` with `.lab-head` (`.lab-title`, optional `.pill`) and optional `.lab-caption`. **Everything inside is completely free-form**—pick only the optional built-in `theme-morandi.css` skin classes that actually fit the concept (0 sliders and 0 bottom readout boxes is completely normal; never pad empty slots):
+The **only** shared outer wrapper is `<div class="lab-box" id="lab-wN">` with `.lab-head` (`.lab-title`, optional `.pill`) and optional `.lab-caption`. **Everything inside is completely free-form**—pick only the optional built-in `theme-morandi.css` skin classes that actually fit the concept. Place essential live readouts directly inside the visual canvas (axis tags, node annotations, hover callouts, or a compact inline status line beside controls) rather than stacking separate multi-line KPI card grids beneath the canvas:
 
 | Optional Primitive | Exact Native Classes | When to Use |
 |---|---|---|
 | Mode / branch / case toggles | `.lab-toolbar`, `.lab-seg`, `.lab-btn` (`.is-active`) | Only when switching discrete regimes, views, or modes |
 | Continuous controls | `.lab-sliders`, `.lab-slider-item` | Only when sweeping continuous/ordered parameters |
 | Vector canvas(es) | `.lab-svg-wrap` *(any count, height, or layout)* | Interactive diagrams, plots, linked or stacked canvases |
-| Live scalar readouts *(strictly optional)* | `.lab-readout` → `.lab-metric` (`.lab-m-k`, `.lab-m-v` [`.lab-v-teal`/`.lab-v-terra`/`.lab-v-sage`/`.lab-v-ochre`], `.lab-m-sub`) | Only when essential live numbers cannot sit directly inside the visual (use exact natural count—never pad) |
-| Custom concept-native UI | Semantic HTML + minimal scoped `widget_N.css` | Clickable tokens/matrices/tables, multi-layer panels, custom interaction surfaces; reuse Morandi CSS variables for automatic Dark Mode |
+| Custom concept-native UI | Semantic HTML + minimal scoped `widget_N.css` | Clickable nodes/matrices/tables, multi-layer panels, compact inline status strips, custom interaction surfaces; reuse Morandi CSS variables for automatic Light/White/Dark adaptation |
 
 ### Modular Main-Thread Authoring (Default) & Opt-In Subagent Fallback
 1. **Main-thread modular authoring (default)**: Leave `@@WIDGET_N@@` placeholders in `body.html` and keep widget JS out of `body.html`'s write turn. Author each heavy interactive widget in its own files (`<workdir>/widget_N.html`, `widget_N.js`, optional minimal `widget_N.css`) in a dedicated turn (tiny lightweight widgets may share a turn), stitching via `assemble_html.py --frag WIDGET_N=... --extra-js ... [--extra-css ...]`.
@@ -158,8 +157,8 @@ The **only** shared outer wrapper is `<div class="lab-box" id="lab-wN">` with `.
 | **Equation / Mentor Aside** | `.eq-box[id]` → `.eq-label` + `$$...$$` + optional `.eq-note`; Mentor aside: `.aside-note` → `<span class="aside-tag">...</span>` + concise prose or short `<ul>` |
 | **Figure Frame** | `<figure class="fig-frame [is-compact] [fig-steps]" id="fig-1" data-src="fig1" data-lightbox-title="...">` → `.fig-header` (`.fig-title`, `.fig-actions` → `button.btn-zoom[data-zoom-btn]`) + `.fig-svg-wrap.fig-zoomable` (or `img.fig-img.fig-zoomable`) + optional `figcaption.fig-caption` |
 | **Figure Reading Guide** | Portrait original: `.fig-split` → `.fig-svg-wrap` (left) + `.fig-guide` (right); Landscape original: `.fig-guide` directly below `.fig-svg-wrap`. Inside `.fig-guide`: `.fig-guide-head` + `ol.fig-guide-list` → `li[.fg-sym]` (`span.fg-step` + `span.fg-term` + `strong` + concise explanation) |
-| **Table Frame** | `.table-wrap[id][data-src][data-table-title]` → `table[data-interactive\|data-sym-table][.compact-table]` (`.num`, `tr.row-total`, `.delta-pos`/`.delta-neg`/`.delta-neu`, `th[data-better]`) |
-| **Interactive Module** | Outer shell `.lab-box[id]` → `.lab-head` (`.lab-title`, optional `.pill`) + optional `.lab-cue` + **free-form concept-native interior** *(optional skin primitives: `.lab-toolbar`/`.lab-seg`/`.lab-btn`, `.lab-sliders`/`.lab-slider-item`, `.lab-svg-wrap`, `.lab-readout`/`.lab-metric`/`.lab-m-k`/`.lab-m-v`/`.lab-m-sub`, or custom HTML + `widget_N.css`)* + optional `.lab-caption` |
+| **Table Frame** | `.table-wrap[id][data-src][data-table-title]` → `table[data-interactive\|data-sym-table][.compact-table]` (`.num`, `.col-c`/`.col-l`, `tr.row-total`, `.delta-pos`/`.delta-neg`/`.delta-neu`, `th[data-better]`) |
+| **Interactive Module** | Outer shell `.lab-box[id]` → `.lab-head` (`.lab-title`, optional `.pill`) + optional `.lab-cue` + **free-form concept-native interior** *(optional skin primitives: `.lab-toolbar`/`.lab-seg`/`.lab-btn`, `.lab-sliders`/`.lab-slider-item`, `.lab-svg-wrap`, or custom HTML + `widget_N.css`)* + optional `.lab-caption` |
 | **Cases / Limits / Sources** | `.sm-grid` *(2–3 col)* or `.sm-grid.is-vertical` → `.sm-card`; `.audit-grid` → `.audit-card` (`.sev-high`/`.sev-mid`/`.sev-scope`/`.sev-sys`, `.audit-title`, `<p>`); optional `.transfer-grid` → `.transfer-card`; `.sources-box` (`<h3>` + `<ul>` + optional `<p class="errata-note">`); `.pill` + `.pill-teal`/`.pill-sage`/`.pill-ochre`/`.pill-terra` |
 
-**Built-in automatically via `widgets.js` (v2.1.0)**: Zero-reflow instant Light/Dark toggle, `A−`/`A+`, collapsible sidebar (`☰`, auto-reclaiming right margin notes on `1025–1239px`), symmetric fluid 3-col layout (`>=1240px`), right-gutter full-width `Σ` symbol sheet (auto left-dock on `<1240px`, with dock/pop-out toggle), persistent left-sidebar `Notes` index when ≥1 note, language-aware truncated quote headers on all note cards, filtered `Notes` modal + Markdown export, KaTeX-safe 3-color highlighter, 120fps pan/zoom Lightbox preserving `.fig-steps` & `data-set-view`, and clean `@media print`.
+**Built-in automatically via `widgets.js` (v2.3.0)**: Zero-reflow instant 3-theme switch (Warm Paper / Clean White / Midnight Slate), root-synced `A−`/`A+`, academic table auto-alignment (first column left, numeric/compact columns centered with synced headers), collapsible sidebar (`☰`, auto-reclaiming right margin notes on `1025–1239px`), symmetric fluid 3-col layout (`>=1240px`), right-gutter full-width `Σ` symbol sheet (auto left-dock on `<1240px`, with dock/pop-out toggle), persistent left-sidebar `Notes` index when ≥1 note, language-aware truncated quote headers on all note cards, filtered `Notes` modal + Markdown export, KaTeX-safe 3-color highlighter, 120fps pan/zoom Lightbox preserving `.fig-steps` & `data-set-view`, and clean `@media print` (safe from any active theme).

@@ -1,11 +1,11 @@
-/* paper-deep-reader: Zero-Dependency Declarative Interactive Engine (v2.1.0)
- * 1. Quiet Masthead controls (Zero-stutter Light/Dark theme, font scale, sidebar toggle, print helper)
+/* paper-deep-reader: Zero-Dependency Declarative Interactive Engine (v2.3.0)
+ * 1. Quiet Masthead controls (Zero-stutter Warm Paper/White/Dark 3-theme cycle, font scale, sidebar toggle)
  * 2. rAF scroll progress + Collapsible Left Sidebar (Outline / Symbols / Notes + figure/table drawers)
  * 3. Bidirectional Prose <-> SVG linked highlighting (data-ref / data-ref-node)
  * 4. Auto-indexed Symbol Hover Quick-Card + Rail-Aligned / Dockable Symbol Reference Sheet
  * 5. Declarative Flowchart Stepper & Proportional Flow Dots (.fig-steps, data-step, data-flow)
  * 6. Same-Coordinate View Switch / Before-After Toggle (data-set-view / data-view-panel)
- * 7. Declarative Interactive Tables (table[data-interactive]: sort, filter, extrema, CSV)
+ * 7. Academic Table Alignment Normalizer + Declarative Interactive Tables (sort, filter, extrema, CSV)
  * 8. Cross-Reference Jump + Target Pulse + Return-to-Reading Pill
  * 9. Zero-Clutter Selection Notes, Figure Annotations, Persistent Sidebar Index & Right Marginalia
  * 10. Two-Stage 120fps GPU + Debounced Crisp Vector Pan & Zoom Lightbox
@@ -24,8 +24,10 @@
         readMin: (m) => '约 ' + m + ' 分钟',
         fontDec: '减小字号',
         fontInc: '增大字号',
-        themeDark: '切换深夜蓝灰模式',
-        themeLight: '切换白天暖纸模式',
+        themePaper: '暖纸',
+        themeWhite: '白底',
+        themeDark: '深色',
+        themeSwitch: (cur, next) => '背景主题：' + cur + '（点击切换' + next + '）',
         prev: '‹ 上一步',
         next: '下一步 ›',
         play: '▶ 逐步推演',
@@ -102,8 +104,10 @@
         readMin: (m) => '~' + m + ' min',
         fontDec: 'Decrease font size',
         fontInc: 'Increase font size',
-        themeDark: 'Switch to Dimmed Slate dark mode',
-        themeLight: 'Switch to Warm Paper light mode',
+        themePaper: 'Paper',
+        themeWhite: 'White',
+        themeDark: 'Dark',
+        themeSwitch: (cur, next) => 'Theme: ' + cur + ' (click for ' + next + ')',
         prev: '‹ Prev',
         next: 'Next ›',
         play: '▶ Replay',
@@ -302,11 +306,18 @@
     }
   }
 
-  // 1. Quiet Masthead Reading Controls (Theme, Font Scale, Print Helper)
+  // 1. Quiet Masthead Reading Controls (Warm Paper / Clean White / Midnight Slate Theme, Font Scale)
   let mastheadTools = null;
   (function initReadingControls() {
-    const savedTheme = lsGet('pdr-global:theme', '');
-    if (savedTheme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    const THEMES = ['paper', 'white', 'dark'];
+    const savedTheme = lsGet('pdr-global:theme', '') || (document.documentElement.getAttribute('data-theme') || '');
+    let themeIdx = savedTheme === 'white' ? 1 : (savedTheme === 'dark' ? 2 : 0);
+    function applyThemeAttr(idx) {
+      const mode = THEMES[idx] || 'paper';
+      if (mode === 'paper') document.documentElement.removeAttribute('data-theme');
+      else document.documentElement.setAttribute('data-theme', mode);
+    }
+    applyThemeAttr(themeIdx);
 
     const sizes = ['sm', 'md', 'lg'];
     let sizeIdx = Math.max(0, sizes.indexOf(lsGet('pdr-global:font', 'md')));
@@ -333,11 +344,18 @@
 
       const btnTheme = document.createElement('button');
       btnTheme.type = 'button';
-      btnTheme.className = 'mh-btn';
+      btnTheme.className = 'mh-btn mh-theme-btn';
+      const themeDot = document.createElement('span');
+      themeDot.className = 'mh-theme-dot';
+      themeDot.setAttribute('aria-hidden', 'true');
+      const themeLbl = document.createElement('span');
+      btnTheme.append(themeDot, themeLbl);
+      const themeNames = [ui.themePaper, ui.themeWhite, ui.themeDark];
       function syncThemeBtn() {
-        const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-        btnTheme.textContent = dark ? '☀' : '☾';
-        btnTheme.title = dark ? ui.themeLight : ui.themeDark;
+        const cur = themeNames[themeIdx];
+        const next = themeNames[(themeIdx + 1) % THEMES.length];
+        themeLbl.textContent = cur;
+        btnTheme.title = ui.themeSwitch(cur, next);
         btnTheme.setAttribute('aria-label', btnTheme.title);
       }
       syncThemeBtn();
@@ -355,10 +373,9 @@
       btnTheme.addEventListener('click', () => {
         const rootEl = document.documentElement;
         rootEl.classList.add('is-theme-switching');
-        const nextDark = rootEl.getAttribute('data-theme') !== 'dark';
-        if (nextDark) rootEl.setAttribute('data-theme', 'dark');
-        else rootEl.removeAttribute('data-theme');
-        lsSet('pdr-global:theme', nextDark ? 'dark' : 'light');
+        themeIdx = (themeIdx + 1) % THEMES.length;
+        applyThemeAttr(themeIdx);
+        lsSet('pdr-global:theme', THEMES[themeIdx]);
         syncThemeBtn();
         requestAnimationFrame(() => requestAnimationFrame(() => {
           rootEl.classList.remove('is-theme-switching');
@@ -1912,7 +1929,7 @@
     });
   })();
 
-  // 7. Declarative Interactive Data Tables (table[data-interactive])
+  // 7. Academic Table Column Alignment + Declarative Interactive Data Tables (table[data-interactive])
   (function initInteractiveTables() {
     function parseStrictNum(raw) {
       const s = (raw || '').replace(/,/g, '').replace(/[−–—]/g, '-').trim();
@@ -1921,6 +1938,74 @@
       const m = s.match(/^[~≈<>≤≥±+]?\s*([-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)(?:\s*±\s*\d+(?:\.\d+)?)?\s*(?:[%×x]|[A-Za-zµμ°]{1,6})?$/);
       return m ? Number(m[1]) : null;
     }
+
+    // 7a. Academic table alignment: first column left, numeric/compact-value columns centered (th + td synced)
+    document.querySelectorAll('.article-main table').forEach(table => {
+      if (table.hasAttribute('data-sym-table') || table.getAttribute('data-align') === 'manual') return;
+      const thead = table.querySelector('thead');
+      const tbody = table.querySelector('tbody');
+      if (!thead || !tbody) return;
+      const headRows = Array.from(thead.querySelectorAll('tr'));
+      const bodyRows = Array.from(tbody.querySelectorAll('tr'));
+      if (!headRows.length || !bodyRows.length) return;
+
+      // Map visual column index -> bottom-most leaf <th> (handles grouped colspan/rowspan headers cleanly)
+      const grid = [];
+      headRows.forEach((tr, r) => {
+        if (!grid[r]) grid[r] = [];
+        let c = 0;
+        Array.from(tr.children).forEach(cell => {
+          while (grid[r][c]) c++;
+          const rs = Number(cell.getAttribute('rowspan')) || 1;
+          const cs = Number(cell.getAttribute('colspan')) || 1;
+          for (let dr = 0; dr < rs; dr++) {
+            if (!grid[r + dr]) grid[r + dr] = [];
+            for (let dc = 0; dc < cs; dc++) grid[r + dr][c + dc] = cell;
+          }
+          c += cs;
+        });
+      });
+      const leafRow = grid[headRows.length - 1] || [];
+      const colCount = leafRow.length;
+      const regularRows = bodyRows.filter(
+        r => r.children.length === colCount && !r.querySelector('[colspan], [rowspan]')
+      );
+      if (colCount < 2 || !regularRows.length) return;
+
+      for (let colIdx = 1; colIdx < colCount; colIdx++) {
+        const th = leafRow[colIdx];
+        if (!th || (Number(th.getAttribute('colspan')) || 1) > 1) continue;
+        if (th.classList.contains('col-l') || th.style.textAlign) continue;
+        const cells = regularRows.map(r => r.children[colIdx]).filter(Boolean);
+        if (!cells.length) continue;
+
+        let numClassCnt = 0;
+        let numericValCnt = 0;
+        let nonEmpty = 0;
+        let compactCnt = 0;
+        cells.forEach(td => {
+          if (td.classList.contains('num')) numClassCnt++;
+          const txt = (td.textContent || '').replace(/\s+/g, ' ').trim();
+          if (!txt) return;
+          nonEmpty++;
+          if (/^[-–—~≈]$|^n\/a$/i.test(txt) || parseStrictNum(txt) !== null) numericValCnt++;
+          const visLen = txt.replace(/\\[a-zA-Z]+|[${}^_]/g, '').length;
+          const hasProsePunct = /[。；]|\.\s+[A-Za-z]/.test(txt);
+          if (!hasProsePunct && visLen <= 24) compactCnt++;
+        });
+
+        const isNumCol = th.hasAttribute('data-better')
+          || numClassCnt >= Math.ceil(cells.length * 0.5)
+          || (nonEmpty > 0 && numericValCnt >= Math.ceil(nonEmpty * 0.6));
+        const isCompactCol = nonEmpty > 0 && compactCnt >= Math.ceil(nonEmpty * 0.8);
+        if (isNumCol || isCompactCol) {
+          th.classList.add('col-c');
+          cells.forEach(td => {
+            if (!td.classList.contains('col-l') && !td.style.textAlign) td.classList.add('col-c');
+          });
+        }
+      }
+    });
 
     document.querySelectorAll('table[data-interactive]').forEach(table => {
       if (table.closest('.explorer-card')) return;

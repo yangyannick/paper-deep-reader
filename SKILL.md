@@ -7,7 +7,7 @@ description: >-
   for an interactive HTML paper deep-reading page; do not auto-trigger for quick Q&A or summaries.
 license: MIT
 metadata:
-  version: "2.2.0"
+  version: "2.3.0"
 ---
 
 # Paper Deep Reader (`paper-deep-reader`)

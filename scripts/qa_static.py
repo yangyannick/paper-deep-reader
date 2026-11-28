@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Static quality-assurance checks for standalone paper-deep-reader HTML files (v2.2.0).
+"""Static quality-assurance checks for standalone paper-deep-reader HTML files (v2.3.0).
 
 Checks:
   1. Unreplaced @@TOKEN@@ placeholders
-  2. KaTeX math brace balance & unescaped '<' inside $...$ / $$...$$
+  2. KaTeX math brace balance, unescaped '<', and complex/multi-row math crammed inside inline $...$
   3. Duplicate DOM/SVG IDs
   4. Forbidden QA-scaffold noise / bilingual AI-cliche strings / render-blocking Google Fonts
   5. Raw markdown backticks in prose, raw Unicode math super/subscripts in SVGs, and hardcoded pure-white/black colors in interactive widgets
@@ -117,6 +117,24 @@ def main() -> None:
             errors.append(f"Unbalanced KaTeX braces: {eq[:80]}")
         if re.search(r"<[a-zA-Z0-9]", eq):
             errors.append(f"Unescaped '<' inside KaTeX (use &lt;): {eq[:80]}")
+
+    # 5a. Complex / multi-row / overly long multi-step equations crammed inside inline $...$
+    inline_complex_samples: list[str] = []
+    for eq in inl:
+        eq_s = eq.strip()
+        has_multirow = bool(re.search(r"\\begin\{|\\\\", eq_s))
+        has_tall_stack = bool(re.search(r"\\(?:dfrac|displaystyle|stackrel|underset|overset|substack)\b", eq_s))
+        rel_count = len(re.findall(r"(?:=|\\approx|\\equiv|\\le|\\ge|\\leq|\\geq|\\to|\\rightarrow|\\iff|\\implies)", eq_s))
+        too_long_chain = len(eq_s) > 140 and rel_count >= 2
+        if has_multirow or has_tall_stack or too_long_chain:
+            inline_complex_samples.append(eq_s[:72])
+            if len(inline_complex_samples) >= 4:
+                break
+    if inline_complex_samples:
+        warnings.append(
+            f"Complex or multi-row formula(s) placed inside inline $...$ may wrap awkwardly or crowd line height "
+            f"(promote to display math $$...$$): {inline_complex_samples}"
+        )
 
     # 6. Raw markdown backticks in visible prose & raw Unicode super/subscripts in embedded SVGs
     visible = re.sub(r"<[^>]+>", " ", prose)
