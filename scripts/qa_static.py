@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Static quality-assurance checks for standalone paper-deep-reader HTML files (v2.1.0).
+"""Static quality-assurance checks for standalone paper-deep-reader HTML files (v2.1.2).
 
 Checks:
   1. Unreplaced @@TOKEN@@ placeholders
   2. KaTeX math brace balance & unescaped '<' inside $...$ / $$...$$
   3. Duplicate DOM/SVG IDs
   4. Forbidden QA-scaffold noise / AI-cliche strings / render-blocking Google Fonts
-  5. Raw markdown backticks in prose
+  5. Raw markdown backticks in prose & raw Unicode math super/subscripts inside embedded SVGs
   6. Figure zoom-button integrity, consecutive stacked figures, declarative stepper/view-switch/symbol checks
   7. Inline JavaScript syntax verification via `node --check` (when Node.js is available)
   8. Optional source figure/table coverage audit against `--inventory source_inventory.json` via `data-src`
@@ -103,10 +103,26 @@ def main() -> None:
         if re.search(r"<[a-zA-Z0-9]", eq):
             errors.append(f"Unescaped '<' inside KaTeX (use &lt;): {eq[:80]}")
 
-    # 6. Raw markdown backticks in visible prose
+    # 6. Raw markdown backticks in visible prose & raw Unicode super/subscripts in embedded SVGs
     visible = re.sub(r"<[^>]+>", " ", prose)
     if "`" in visible:
         warnings.append("Raw backtick (`) found in prose; use <code>...</code> instead.")
+
+    svg_tofu_samples: list[str] = []
+    for sm in re.finditer(r"<svg\b[^>]*>.*?</svg>", dom_only, flags=re.S):
+        for tm in re.finditer(r"<text\b[^>]*>(.*?)</text>", sm.group(0), flags=re.S):
+            tclean = re.sub(r"<[^>]+>", "", tm.group(1)).strip()
+            if re.search(r"[\u2070-\u209f]", tclean):
+                svg_tofu_samples.append(tclean[:36])
+                if len(svg_tofu_samples) >= 4:
+                    break
+        if len(svg_tofu_samples) >= 4:
+            break
+    if svg_tofu_samples:
+        warnings.append(
+            f"Raw Unicode math super/subscript(s) in embedded <svg> text may render as tofu boxes under CJK fonts "
+            f"(use Matplotlib $...$ mathtext or SVG <tspan>): {svg_tofu_samples}"
+        )
 
     # 6b. Figure integrity, consecutive stacked figures, declarative steppers & view switches
     for idx, fm in enumerate(re.finditer(r"<figure\b[^>]*>.*?</figure>", text, flags=re.S), start=1):

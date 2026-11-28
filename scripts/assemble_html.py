@@ -14,7 +14,7 @@ Usage:
     --img IMG_FIG1=workdir/crops/fig1.png \
     --extra-css workdir/widget1.css \
     --extra-js workdir/widget1.js \
-    [--offline-katex] [--no-minify]
+    [--cdn-katex] [--no-minify]
 """
 import argparse
 import base64
@@ -33,12 +33,15 @@ except ImportError:
 
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 ASSETS_DIR = SKILL_ROOT / "assets"
+BUNDLED_KATEX_DIR = ASSETS_DIR / "katex"
 KATEX_VERSION = "0.16.11"
 KATEX_CDN = f"https://cdn.jsdelivr.net/npm/katex@{KATEX_VERSION}/dist"
 KATEX_MIRRORS = [
     f"https://cdn.jsdelivr.net/npm/katex@{KATEX_VERSION}/dist",
-    f"https://unpkg.com/katex@{KATEX_VERSION}/dist",
+    f"https://s4.zstatic.net/ajax/libs/KaTeX/{KATEX_VERSION}",
+    f"https://cdn.bootcdn.net/ajax/libs/KaTeX/{KATEX_VERSION}",
     f"https://cdnjs.cloudflare.com/ajax/libs/KaTeX/{KATEX_VERSION}",
+    f"https://unpkg.com/katex@{KATEX_VERSION}/dist",
 ]
 DEFAULT_KATEX_CACHE = Path.home() / ".cache" / "paper-deep-reader" / f"katex-{KATEX_VERSION}"
 
@@ -233,11 +236,16 @@ def main() -> None:
     ap.add_argument(
         "--offline-katex",
         action="store_true",
-        help="Inline KaTeX JS/CSS and WOFF2 fonts (cached locally once) for 100%% air-gapped viewing.",
+        help="Inline offline KaTeX JS/CSS and WOFF2 fonts (default behavior; kept for backward compatibility).",
+    )
+    ap.add_argument(
+        "--cdn-katex",
+        action="store_true",
+        help="Use external CDN KaTeX links instead of bundled offline KaTeX (smaller file size for hosted demos).",
     )
     ap.add_argument(
         "--katex-cache",
-        help=f"Optional KaTeX cache directory (default: {DEFAULT_KATEX_CACHE}).",
+        help=f"Optional KaTeX directory override (default: bundled assets/katex/ or {DEFAULT_KATEX_CACHE}).",
     )
     ap.add_argument("--no-minify", action="store_true", help="Disable CSS/SVG whitespace & float optimization.")
     args = ap.parse_args()
@@ -288,11 +296,21 @@ def main() -> None:
     if unmatched_tokens:
         print(f"WARN: Unmatched asset token(s) not found in body HTML: {unmatched_tokens}")
 
+    use_offline = not args.cdn_katex
     katex_body_js = ""
-    if args.offline_katex:
-        cache_dir = Path(args.katex_cache).expanduser().resolve() if args.katex_cache else DEFAULT_KATEX_CACHE
-        katex_head, katex_body_js = build_offline_katex_bundle(cache_dir)
-    else:
+    if use_offline:
+        if args.katex_cache:
+            katex_dir = Path(args.katex_cache).expanduser().resolve()
+        elif (BUNDLED_KATEX_DIR / "katex.min.css").exists():
+            katex_dir = BUNDLED_KATEX_DIR
+        else:
+            katex_dir = DEFAULT_KATEX_CACHE
+        try:
+            katex_head, katex_body_js = build_offline_katex_bundle(katex_dir)
+        except Exception as exc:
+            print(f"WARN: Offline KaTeX unavailable ({exc}); falling back to CDN links.")
+            use_offline = False
+    if not use_offline:
         katex_head = (
             f'  <link rel="stylesheet" href="{KATEX_CDN}/katex.min.css">\n'
             f'  <script defer src="{KATEX_CDN}/katex.min.js"></script>\n'
@@ -322,7 +340,7 @@ def main() -> None:
     out_path = Path(args.out).expanduser().resolve()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(page, encoding="utf-8")
-    mode = "offline-katex" if args.offline_katex else "cdn-katex"
+    mode = "offline-katex" if use_offline else "cdn-katex"
     print(f"ASSEMBLED_OK | {out_path} ({len(page.encode('utf-8')):,} bytes, {mode})")
 
 

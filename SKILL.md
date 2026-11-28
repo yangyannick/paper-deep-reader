@@ -7,7 +7,7 @@ description: >-
   for an interactive HTML paper deep-reading page; do not auto-trigger for quick Q&A or summaries.
 license: MIT
 metadata:
-  version: "2.1.1"
+  version: "2.1.2"
 ---
 
 # Paper Deep Reader (`paper-deep-reader`)
@@ -49,7 +49,7 @@ Store all intermediate files (extracted text, page PNGs, `reading_plan.md`, widg
 3. Run **one upfront Python grounding script** right after page inspection to cross-check table arithmetic and compute exact walkthrough values; crop original figures (`extract_pdf.py --crop PAGE:x0,y0,x1,y1:name.png`, `240 DPI`) using `caption_bbox` + `raster_images` hints plus visual inspection of page PNGs (always verify cropped PNGs visually).
 4. **Three-Tier Obstacle Diagnosis & Compact `reading_plan.md`** (rubric & template in `references/academic-writing-guide.md` §1 & §5):
    - **Tier 1 (Source structural diagnosis — always)**: Identify the paper's core proposed mechanism/structure, counter-intuitive design choices, and static-expression bottlenecks, matching each to its **best-fit aid** (concrete walkthrough, step diagram, or interactive widget—never force interactivity where static walkthroughs are clearer).
-   - **Tier 2 (Optional public web calibration)**: Only when the paper carries a public identifier (arXiv ID, DOI, or published venue) and web search is available, run at most 1–2 concise queries (snippets only) to cross-check real community pain points; never query private or unpublished titles.
+   - **Tier 2 (Optional public web calibration — open-ended queries only)**: Only when the paper carries a public identifier (arXiv ID, DOI, or published venue) and web search is available, run at most 1–2 concise open-ended queries (`<paper title>` + generic pain-point words such as `confusing / intuition / walkthrough / OpenReview`, snippets only)—**never pre-seed specific sub-mechanism or equation names into the query**, and never query private or unpublished titles.
    - **Tier 3 (Local mentor fallback)**: When offline or unindexed, ask which 2–3 points an adjacent-field graduate student would pause on in a group meeting.
    - **Fact Firewall**: External and prior knowledge discovers *what is hard and what aid to build*—never overrides Source Layer facts; non-PDF context belongs strictly inside `.aside-note`.
    - Write a compact `<workdir>/reading_plan.md` (tables & keywords only—keep Coverage Map, Glossary Lock, and Obstacle→Aid Diagnosis Table; no paragraph pre-drafts). Run end-to-end autonomously by default; pause to confirm the Obstacle→Aid table *only* if the user asks to preview the plan first.
@@ -68,18 +68,18 @@ Read `references/diagram-and-layout-guide.md` and `references/plotting-guide.md`
 - Generate all Matplotlib vector SVGs + preview PNGs in **one consolidated plotting script**, inspect all preview PNGs in **one parallel `read_file` batch**, and apply at most 1 targeted `edit_file` polish pass.
 - Account for every source figure visibly (redraw data-backed charts when clearer; high-DPI crop fidelity-dependent visuals and add `.fig-guide` whenever unfamiliar labels, multi-layer structure, or non-verbal visual encodings need unpacking).
 - Reuse `assets/widgets.js` for all built-in infrastructure (collapsible sidebar, Lightbox, interactive tables, KaTeX symbol cards & rail-aligned symbol sheet, highlights/marginalia, `.fig-steps` steppers, `data-set-view`) and `assets/theme-morandi.css` `.lab-*` primitives for bespoke interactive widgets.
-- Assemble the single-file HTML via `scripts/assemble_html.py` using `@@TOKEN@@` placeholders (repeatable `--frag`, `--svg`, `--img`, `--extra-css`, `--extra-js`; never write ad-hoc base64 scripts):
+- Assemble the single-file HTML via `scripts/assemble_html.py` using `@@TOKEN@@` placeholders (repeatable `--frag`, `--svg`, `--img`, `--extra-css`, `--extra-js`; bundles local offline KaTeX from `assets/katex/` by default for zero-network reliability—pass `--cdn-katex` only when minimizing file size for hosted web demos; never write ad-hoc base64 scripts):
   ```bash
   python scripts/assemble_html.py --title "..." --lang zh-CN --body <workdir>/body.html --out <output/paper.html> \
     [--frag WIDGET_1=<workdir>/widget_1.html] \
     [--svg SVG_PLOT1=<workdir>/plot1.svg] [--img IMG_FIG1=<workdir>/crops/fig1.png] \
-    [--extra-css <workdir>/widget_1.css] [--extra-js <workdir>/widget_1.js] [--offline-katex]
+    [--extra-css <workdir>/widget_1.css] [--extra-js <workdir>/widget_1.js] [--cdn-katex]
   ```
 
 ### Stage 4 · Dual-Layer QA & Delivery
-1. Chain assembly + static QA (with `--inventory`) + headless-Chrome audit/screenshots in **one shell command**:
+1. Chain assembly + static QA (with `--inventory`) + headless-Chrome audit/screenshots in **one shell command** *(on Windows PowerShell 5.1, chain commands with `; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }` instead of `&&`)*:
    ```bash
-   python scripts/qa_static.py <output/paper.html> --inventory <workdir>/source_inventory.json && \
+   python scripts/qa_static.py <output/paper.html> --inventory <workdir>/source_inventory.json
    python scripts/qa_browser_shots.py --html <output/paper.html> --out <workdir>/qa_shots
    ```
    - Fix every `FAIL` and geometric/runtime audit issue (`qa_browser_shots.py` measures true unclipped page height, checks runtime errors, overflow, broken images, KaTeX errors, `.diag-svg` text collisions/clipping, runs a scoped `.lab-box` button/slider smoke test, and auto-slices full page height into `2500px` PNGs).

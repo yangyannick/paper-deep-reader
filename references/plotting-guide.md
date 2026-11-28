@@ -1,4 +1,4 @@
-# Publication-Grade Matplotlib Plotting Guide (v2.1.0)
+# Publication-Grade Matplotlib Plotting Guide (v2.1.2)
 
 Every quantitative chart in `paper-deep-reader` is a **visual argument**, not a mechanical copy of a raw plot or a duplicate of a clean small table. State the one-sentence empirical claim the figure defends, pick the visual encoding that exposes that relationship cleanly, and align styling with `assets/morandi-academic.mplstyle`.
 
@@ -55,6 +55,7 @@ HTML pages have free vertical space and a fixed `~780–820px` usable figure wid
 - **Dual-panel horizontal (`figsize=(10.6, 4.6)`)**: Use ONLY when both subplots are concise and low-density (≤8 categories per panel).
 - **Single full-width figure (`figsize=(9.2, 5.0)` to `(9.2, 7.0)`)**: **MANDATORY** whenever a chart displays **≥15 rows/samples** or a **dense annotated scatter/line plot**. Split dense comparisons into separate full-width figures with bridging prose between them.
 - Always keep `svg.fonttype = "none"` (crisp selectable text), export BOTH `.png` (`dpi=200`) and `.svg`, and pass `.svg` files through `scripts/assemble_html.py --svg TOKEN=path.svg` (strips `<metadata>`, rounds excessive float decimals to cut SVG size 30–50%, normalizes width to `100%`, and isolates internal `clipPath` IDs).
+- **Zero CJK/math glyph clashes (`$...$` mathtext only)**: `assets/morandi-academic.mplstyle` pins `mathtext.fontset: dejavusans` and `mathtext.default: regular` so math mode blends cleanly with CJK sans-serif labels. In all titles, axis labels, ticks, legends, and annotations, **always write superscripts, subscripts, scientific notation, multiplication signs, Greek letters, and roots in Matplotlib `$...$` mathtext** (e.g., `$10^{-4}$`, `$\times$`, `$\Delta$`, `$\varepsilon$`, `$x_{i}$`)—**never** write raw Unicode super/subscripts (`⁻⁴`, `¹⁰`, `₀`, `ᵢ`) that render as missing-glyph tofu boxes (`□`) under CJK primary fonts.
 - **Dense-data browser performance (`rasterized=True`)**: Whenever a single Matplotlib chart plots **>500 scatter markers or >2,000 dense polyline vertices**, set `rasterized=True` on that dense data artist (`ax.scatter(..., rasterized=True)`) while leaving axes, ticks, annotations, and legends as crisp vector SVG.
 
 ## 5. Mandatory Render–Inspect–Revise Checklist

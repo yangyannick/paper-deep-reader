@@ -35,6 +35,8 @@ legend.fontsize: 9.0
 font.family: sans-serif
 font.sans-serif: Microsoft YaHei, PingFang SC, Noto Sans CJK SC, SimHei, DejaVu Sans
 axes.unicode_minus: False
+mathtext.fontset: dejavusans
+mathtext.default: regular
 
 svg.fonttype: none
 pdf.fonttype: 42
