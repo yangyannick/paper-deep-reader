@@ -1784,8 +1784,7 @@ thead th[colspan] { text-align: center; }
 thead th.is-sortable { cursor: pointer; user-select: none; }
 thead th.is-sortable:hover { color: var(--teal-deep); }
 .sort-ind {
-  display: inline-block;
-  margin-left: 0.28rem;
+  display: inline;
   font-size: 0.7rem;
   color: var(--muted-light);
   white-space: nowrap;

@@ -2139,7 +2139,7 @@
           th.classList.add('is-sortable');
           const ind = document.createElement('span');
           ind.className = 'sort-ind';
-          ind.textContent = '⇅';
+          ind.textContent = '\u00A0⇅';
           th.appendChild(ind);
 
           th.addEventListener('click', () => {
@@ -2149,7 +2149,7 @@
             ths.forEach((h, j) => {
               h.classList.toggle('is-sorted', j === sortCol);
               const si = h.querySelector('.sort-ind');
-              if (si) si.textContent = j === sortCol ? (sortDir > 0 ? '↑' : '↓') : '⇅';
+              if (si) si.textContent = j === sortCol ? (sortDir > 0 ? '\u00A0↑' : '\u00A0↓') : '\u00A0⇅';
             });
 
             dataRows.sort((a, b) => {
