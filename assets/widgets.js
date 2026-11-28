@@ -1,13 +1,13 @@
-/* paper-deep-reader: Zero-Dependency Declarative Interactive Engine (v2.0.0)
- * 1. Quiet Masthead controls (Warm Light/Dark theme, font scale, print helper)
- * 2. rAF scroll progress + 3-in-1 Left Sidebar (TOC / Figures / Equations + progress)
+/* paper-deep-reader: Zero-Dependency Declarative Interactive Engine (v2.1.0)
+ * 1. Quiet Masthead controls (Zero-stutter Light/Dark theme, font scale, sidebar toggle, print helper)
+ * 2. rAF scroll progress + Collapsible Left Sidebar (Outline / Symbols / Notes + figure/table drawers)
  * 3. Bidirectional Prose <-> SVG linked highlighting (data-ref / data-ref-node)
- * 4. Auto-indexed Symbol Hover Quick-Card (data-sym <-> data-sym-table / data-sym-def)
+ * 4. Auto-indexed Symbol Hover Quick-Card + Rail-Aligned / Dockable Symbol Reference Sheet
  * 5. Declarative Flowchart Stepper & Proportional Flow Dots (.fig-steps, data-step, data-flow)
  * 6. Same-Coordinate View Switch / Before-After Toggle (data-set-view / data-view-panel)
  * 7. Declarative Interactive Tables (table[data-interactive]: sort, filter, extrema, CSV)
  * 8. Cross-Reference Jump + Target Pulse + Return-to-Reading Pill
- * 9. Zero-Clutter Selection Notes & Figure Annotations (localStorage + Markdown export)
+ * 9. Zero-Clutter Selection Notes, Figure Annotations, Persistent Sidebar Index & Right Marginalia
  * 10. Two-Stage 120fps GPU + Debounced Crisp Vector Pan & Zoom Lightbox
  */
 (function initPaperDeepReaderWidgets() {
@@ -33,10 +33,20 @@
         stepPreview: (k, n) => '预览 ' + k + ' / ' + n,
         symJump: '定位到符号表 ↗',
         symFloatBtn: 'Σ 符号',
-        symFloatTitle: 'Σ 符号速查表（可拖动）',
+        symFloatTitle: 'Σ 符号速查',
         symPinBtn: '📌 悬浮查看',
         symSearch: '筛选符号或含义…',
         symMin: '折叠/展开',
+        symDock: '停靠到左侧栏（不遮挡正文）',
+        symPop: '弹出为可拖动浮窗',
+        tabToc: '目录',
+        tabSym: 'Σ 符号',
+        sbTabNotes: '批注',
+        tocShow: '展开左侧栏',
+        tocHide: '收起左侧栏（小屏下自动释放右侧批注栏）',
+        notesManage: '管理 / 导出',
+        notesCount: (n) => '共 ' + n + ' 条批注',
+        notesHint: '划选正文文字即可添加批注',
         jumpBack: '↩ 返回阅读处',
         tblSearch: '筛选行…',
         tblRows: (v, t) => v + ' / ' + t + ' 行',
@@ -101,10 +111,20 @@
         stepPreview: (k, n) => 'Preview ' + k + ' / ' + n,
         symJump: 'Jump to symbol table ↗',
         symFloatBtn: 'Σ Symbols',
-        symFloatTitle: 'Σ Symbol Reference (drag)',
+        symFloatTitle: 'Σ Symbols',
         symPinBtn: '📌 Float',
         symSearch: 'Filter symbols…',
         symMin: 'Minimize / Expand',
+        symDock: 'Dock into left sidebar',
+        symPop: 'Pop out as floating card',
+        tabToc: 'Outline',
+        tabSym: 'Σ Syms',
+        sbTabNotes: 'Notes',
+        tocShow: 'Show sidebar',
+        tocHide: 'Collapse sidebar (frees margin notes on compact screens)',
+        notesManage: 'Manage',
+        notesCount: (n) => n + (n === 1 ? ' note' : ' notes'),
+        notesHint: 'Select text to add a note',
         jumpBack: '↩ Back to reading',
         tblSearch: 'Filter rows…',
         tblRows: (v, t) => v + ' / ' + t + ' rows',
@@ -158,6 +178,35 @@
     return (h >>> 0).toString(36);
   }
   const DOC_KEY = hashStr((document.title || 'paper') + '|' + (location.pathname || ''));
+
+  // Language-aware quote truncation by visual display width (~10 CJK chars or ~20 Latin chars)
+  function formatQuoteLabel(rawQuote, fallbackCtx) {
+    const clean = (rawQuote || '').replace(/\s+/g, ' ').trim();
+    if (!clean) {
+      return {
+        label: fallbackCtx ? fallbackCtx.split('·')[0].trim() : '',
+        full: fallbackCtx || '',
+      };
+    }
+    const maxUnits = 20;
+    let units = 0;
+    let out = '';
+    let clipped = false;
+    for (const ch of clean) {
+      const w = /[\u2E80-\u9FFF\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFFEF]/.test(ch) ? 2 : 1;
+      if (units + w > maxUnits) {
+        clipped = true;
+        break;
+      }
+      out += ch;
+      units += w;
+    }
+    const text = clipped ? (out.trimEnd() + '…') : out;
+    return {
+      label: isZh ? ('「' + text + '」') : ('"' + text + '"'),
+      full: clean,
+    };
+  }
 
   function lsGet(k, fallback) {
     try {
@@ -304,11 +353,16 @@
         lsSet('pdr-global:font', sizes[sizeIdx]);
       });
       btnTheme.addEventListener('click', () => {
-        const nextDark = document.documentElement.getAttribute('data-theme') !== 'dark';
-        if (nextDark) document.documentElement.setAttribute('data-theme', 'dark');
-        else document.documentElement.removeAttribute('data-theme');
+        const rootEl = document.documentElement;
+        rootEl.classList.add('is-theme-switching');
+        const nextDark = rootEl.getAttribute('data-theme') !== 'dark';
+        if (nextDark) rootEl.setAttribute('data-theme', 'dark');
+        else rootEl.removeAttribute('data-theme');
         lsSet('pdr-global:theme', nextDark ? 'dark' : 'light');
         syncThemeBtn();
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          rootEl.classList.remove('is-theme-switching');
+        }));
       });
 
       mastheadTools.append(btnDec, btnInc, btnTheme);
@@ -350,6 +404,130 @@
     if (tocCard && tocList) {
       const heading = tocCard.querySelector('.toc-heading');
       if (heading && !heading.textContent.trim()) heading.textContent = ui.outlineCap;
+
+      // Collapsible sidebar button in Masthead (remembers preference; frees right margin rail at 1025-1239px)
+      const mhTitle = document.querySelector('.masthead-title');
+      if (mhTitle && !mhTitle.querySelector('.mh-toc-toggle')) {
+        const tocBtn = document.createElement('button');
+        tocBtn.type = 'button';
+        tocBtn.className = 'mh-toc-toggle';
+        tocBtn.textContent = '☰';
+        function syncTocToggle() {
+          const collapsed = document.documentElement.classList.contains('is-toc-collapsed');
+          tocBtn.classList.toggle('is-collapsed', collapsed);
+          tocBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+          tocBtn.title = collapsed ? ui.tocShow : ui.tocHide;
+          tocBtn.setAttribute('aria-label', tocBtn.title);
+        }
+        if (lsGet('pdr-global:toc-collapsed', '') === '1' && window.innerWidth >= 1025) {
+          document.documentElement.classList.add('is-toc-collapsed');
+        }
+        syncTocToggle();
+        tocBtn.addEventListener('click', () => {
+          const next = !document.documentElement.classList.contains('is-toc-collapsed');
+          document.documentElement.classList.toggle('is-toc-collapsed', next);
+          lsSet('pdr-global:toc-collapsed', next ? '1' : '0');
+          syncTocToggle();
+          window.dispatchEvent(new Event('pdr:layout-change'));
+        });
+        mhTitle.prepend(tocBtn);
+      }
+
+      // Unified quiet sidebar tabs: Outline | Σ Symbols (narrow/docked) | Notes (persistent when >=1 note)
+      const sbTabs = document.createElement('div');
+      sbTabs.className = 'sb-tabs';
+      sbTabs.setAttribute('role', 'tablist');
+      sbTabs.hidden = true;
+
+      const tabToc = document.createElement('button');
+      tabToc.type = 'button';
+      tabToc.className = 'sb-tab is-active';
+      tabToc.textContent = ui.tabToc;
+      tabToc.setAttribute('role', 'tab');
+
+      const tabSym = document.createElement('button');
+      tabSym.type = 'button';
+      tabSym.className = 'sb-tab';
+      tabSym.textContent = ui.tabSym;
+      tabSym.setAttribute('role', 'tab');
+      tabSym.hidden = true;
+
+      const tabNotes = document.createElement('button');
+      tabNotes.type = 'button';
+      tabNotes.className = 'sb-tab';
+      tabNotes.textContent = ui.sbTabNotes;
+      tabNotes.setAttribute('role', 'tab');
+      tabNotes.hidden = true;
+
+      sbTabs.append(tabToc, tabSym, tabNotes);
+
+      const paneToc = document.createElement('div');
+      paneToc.className = 'sb-pane';
+      paneToc.dataset.sbPane = 'toc';
+      const paneSym = document.createElement('div');
+      paneSym.className = 'sb-pane';
+      paneSym.dataset.sbPane = 'sym';
+      paneSym.hidden = true;
+      const paneNotes = document.createElement('div');
+      paneNotes.className = 'sb-pane';
+      paneNotes.dataset.sbPane = 'notes';
+      paneNotes.hidden = true;
+
+      tocList.parentNode.insertBefore(sbTabs, tocList);
+      tocList.parentNode.insertBefore(paneToc, tocList);
+      paneToc.appendChild(tocList);
+      tocCard.append(paneSym, paneNotes);
+
+      function activateSbTab(name) {
+        const map = { toc: [tabToc, paneToc], sym: [tabSym, paneSym], notes: [tabNotes, paneNotes] };
+        Object.keys(map).forEach((k) => {
+          const on = k === name;
+          map[k][0].classList.toggle('is-active', on);
+          map[k][0].setAttribute('aria-selected', on ? 'true' : 'false');
+          map[k][1].hidden = !on;
+        });
+        if (document.documentElement.classList.contains('is-toc-collapsed')) {
+          document.documentElement.classList.remove('is-toc-collapsed');
+          lsSet('pdr-global:toc-collapsed', '0');
+          const tb = document.querySelector('.mh-toc-toggle');
+          if (tb) { tb.classList.remove('is-collapsed'); tb.setAttribute('aria-expanded', 'true'); }
+          window.dispatchEvent(new Event('pdr:layout-change'));
+        }
+      }
+
+      function syncSbChrome() {
+        const wide = window.innerWidth >= 1240;
+        const symActive = !paneSym.hidden;
+        tabSym.hidden = wide && !symActive;
+        const needBar = (!tabSym.hidden) || (!tabNotes.hidden);
+        sbTabs.hidden = !needBar;
+        if (heading) heading.hidden = needBar;
+      }
+      window.addEventListener('resize', syncSbChrome, { passive: true });
+      window.addEventListener('pdr:layout-change', syncSbChrome);
+
+      window.__pdrSidebar = {
+        tocCard, paneToc, paneSym, paneNotes,
+        tabToc, tabSym, tabNotes,
+        syncChrome: syncSbChrome,
+        activate(name) {
+          activateSbTab(name);
+          syncSbChrome();
+        },
+        isVisible() {
+          const sb = tocCard.closest('.sidebar');
+          return !!(sb && window.getComputedStyle(sb).display !== 'none');
+        },
+        activeTab() {
+          if (!paneSym.hidden) return 'sym';
+          if (!paneNotes.hidden) return 'notes';
+          return 'toc';
+        },
+      };
+
+      tabToc.addEventListener('click', () => window.__pdrSidebar.activate('toc'));
+      tabSym.addEventListener('click', () => window.__pdrSidebar.activate('sym'));
+      tabNotes.addEventListener('click', () => window.__pdrSidebar.activate('notes'));
 
       const figs = Array.from(mainScope.querySelectorAll('.fig-frame'));
       const tables = Array.from(mainScope.querySelectorAll('.table-wrap, .explorer-card'))
@@ -441,7 +619,7 @@
       miniFill.style.width = tocLinks.length ? (100 / tocLinks.length).toFixed(1) + '%' : '0%';
       miniBar.appendChild(miniFill);
       foot.append(metaRow, miniBar);
-      tocCard.appendChild(foot);
+      (window.__pdrSidebar ? window.__pdrSidebar.paneToc : tocCard).appendChild(foot);
     }
 
     let rafPending = false;
@@ -889,13 +1067,99 @@
     });
     setTimeout(bindRenderedKatexSymbols, 250);
 
-    // Pinnable, Draggable Floating Symbol Cheat-Sheet (auto-mounted when table[data-sym-table] exists)
+    // Rail-Aligned / Dockable Compact Symbol Reference Sheet (zero prose overlap on wide & compact laptops)
     const primarySymTable = symTables[0] || null;
     let floatPanel = null;
     let floatBtnMh = null;
 
+    function buildCompactSymList() {
+      const list = document.createElement('div');
+      list.className = 'sym-compact-list';
+      if (!primarySymTable) return { list, items: [] };
+      const rows = Array.from(primarySymTable.querySelectorAll('tbody tr'));
+      const items = [];
+      rows.forEach((tr) => {
+        const tds = tr.querySelectorAll('td');
+        if (tds.length < 2) return;
+        const item = document.createElement('div');
+        item.className = 'sym-c-item';
+
+        const keyEl = document.createElement('div');
+        keyEl.className = 'sym-c-key';
+        keyEl.innerHTML = tds[0].innerHTML;
+
+        const descEl = document.createElement('div');
+        descEl.className = 'sym-c-desc';
+        const meaningTd = tds.length >= 3 ? tds[2] : tds[1];
+        const valTd = tds.length >= 3 ? tds[1] : null;
+        const txtSpan = document.createElement('div');
+        txtSpan.innerHTML = meaningTd.innerHTML;
+        descEl.appendChild(txtSpan);
+        if (valTd && valTd.textContent.trim()) {
+          const vSpan = document.createElement('span');
+          vSpan.className = 'sym-c-val';
+          vSpan.innerHTML = valTd.innerHTML;
+          descEl.appendChild(vSpan);
+        }
+
+        item.append(keyEl, descEl);
+        list.appendChild(item);
+        items.push(item);
+      });
+      if (typeof window.renderMathInElement === 'function' && list.textContent.indexOf('$') !== -1) {
+        window.renderMathInElement(list, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+          ],
+          ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'svg'],
+          throwOnError: false,
+        });
+      }
+      return { list, items };
+    }
+
+    let dockedSymBuilt = false;
+    function ensureDockedSymbolPane() {
+      const sb = window.__pdrSidebar;
+      if (!sb || !primarySymTable || dockedSymBuilt) return;
+      dockedSymBuilt = true;
+      sb.tabSym.hidden = false;
+
+      const bar = document.createElement('div');
+      bar.className = 'sb-pane-bar';
+      const sInp = document.createElement('input');
+      sInp.type = 'search';
+      sInp.className = 'sb-pane-search';
+      sInp.placeholder = ui.symSearch;
+      sInp.setAttribute('aria-label', ui.symSearch);
+
+      const popBtn = document.createElement('button');
+      popBtn.type = 'button';
+      popBtn.className = 'sb-mini-btn';
+      popBtn.textContent = '⧉';
+      popBtn.title = ui.symPop;
+      popBtn.setAttribute('aria-label', ui.symPop);
+      popBtn.addEventListener('click', () => {
+        sb.activate('toc');
+        openSymbolFloat(true);
+      });
+      bar.append(sInp, popBtn);
+
+      const { list, items } = buildCompactSymList();
+      sInp.addEventListener('input', () => {
+        const q = sInp.value.trim().toLowerCase();
+        items.forEach((it) => {
+          it.hidden = !!(q && !it.textContent.toLowerCase().includes(q));
+        });
+      });
+      sb.paneSym.append(bar, list);
+      if (sb.syncChrome) sb.syncChrome();
+    }
+    if (primarySymTable) ensureDockedSymbolPane();
+
     function clampFloatPos(panel, left, top) {
-      const pw = panel.offsetWidth || 380;
+      const pw = panel.offsetWidth || 320;
       const ph = panel.offsetHeight || 60;
       return {
         x: Math.max(8, Math.min(left, window.innerWidth - pw - 8)),
@@ -903,11 +1167,21 @@
       };
     }
 
-    function openSymbolFloat() {
+    function openSymbolFloat(forceFloat) {
       if (!primarySymTable) return;
+      const sb = window.__pdrSidebar;
+      if (!forceFloat && sb && window.innerWidth >= 1025 && window.innerWidth < 1240) {
+        ensureDockedSymbolPane();
+        if (floatPanel) floatPanel.hidden = true;
+        sb.activate('sym');
+        if (floatBtnMh) floatBtnMh.classList.add('is-accent');
+        return;
+      }
+
       if (floatPanel) {
         floatPanel.hidden = false;
         floatPanel.classList.remove('is-min');
+        if (floatPanel._reposition) floatPanel._reposition();
         if (floatBtnMh) floatBtnMh.classList.add('is-accent');
         return;
       }
@@ -924,6 +1198,22 @@
       title.textContent = ui.symFloatTitle;
       const acts = document.createElement('span');
       acts.className = 'pdr-sf-actions';
+
+      if (sb) {
+        const bDock = document.createElement('button');
+        bDock.type = 'button';
+        bDock.className = 'pdr-sf-btn';
+        bDock.textContent = '◧';
+        bDock.title = ui.symDock;
+        bDock.setAttribute('aria-label', ui.symDock);
+        bDock.addEventListener('click', (e) => {
+          e.stopPropagation();
+          floatPanel.hidden = true;
+          ensureDockedSymbolPane();
+          sb.activate('sym');
+        });
+        acts.appendChild(bDock);
+      }
 
       const bMin = document.createElement('button');
       bMin.type = 'button';
@@ -952,27 +1242,8 @@
       head.append(title, acts);
       floatPanel.appendChild(head);
 
-      const body = document.createElement('div');
-      body.className = 'pdr-sf-body';
-      const tblClone = primarySymTable.cloneNode(true);
-      tblClone.removeAttribute('id');
-      tblClone.removeAttribute('data-sym-table');
-      tblClone.removeAttribute('data-interactive');
-      tblClone.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
-      if (typeof window.renderMathInElement === 'function' && tblClone.textContent.indexOf('$') !== -1) {
-        window.renderMathInElement(tblClone, {
-          delimiters: [
-            { left: '$$', right: '$$', display: true },
-            { left: '$', right: '$', display: false },
-          ],
-          ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'svg'],
-          throwOnError: false,
-        });
-      }
-      body.appendChild(tblClone);
-
-      const clonedRows = Array.from(tblClone.querySelectorAll('tbody tr'));
-      if (clonedRows.length >= 5) {
+      const { list, items } = buildCompactSymList();
+      if (items.length >= 5) {
         const sWrap = document.createElement('div');
         sWrap.className = 'pdr-sf-search';
         const sInp = document.createElement('input');
@@ -981,24 +1252,52 @@
         sInp.setAttribute('aria-label', ui.symSearch);
         sInp.addEventListener('input', () => {
           const q = sInp.value.trim().toLowerCase();
-          clonedRows.forEach(r => {
-            r.hidden = !!(q && !r.textContent.toLowerCase().includes(q));
+          items.forEach(it => {
+            it.hidden = !!(q && !it.textContent.toLowerCase().includes(q));
           });
         });
         sWrap.appendChild(sInp);
         floatPanel.appendChild(sWrap);
       }
+      const body = document.createElement('div');
+      body.className = 'pdr-sf-body';
+      body.appendChild(list);
       floatPanel.appendChild(body);
       document.body.appendChild(floatPanel);
 
-      // Default unobtrusive bottom-right dock
-      const initLeft = Math.max(12, window.innerWidth - floatPanel.offsetWidth - 22);
-      const initTop = Math.max(72, window.innerHeight - floatPanel.offsetHeight - 22);
-      floatPanel.style.left = initLeft.toFixed(0) + 'px';
-      floatPanel.style.top = initTop.toFixed(0) + 'px';
+      let userDraggedFloat = false;
+      function positionSymbolFloat() {
+        if (!floatPanel || floatPanel.hidden) return;
+        const mainEl = document.querySelector('.article-main');
+        const mr = mainEl ? mainEl.getBoundingClientRect() : null;
+        const availLeft = mr ? Math.round(mr.right + 10) : 0;
+        const availRight = document.documentElement.clientWidth - 10;
+        const availW = mr ? (availRight - availLeft) : 0;
+        if (availW >= 210 && !userDraggedFloat) {
+          const rw = Math.min(340, availW);
+          floatPanel.classList.add('is-rail-aligned');
+          floatPanel.style.width = rw + 'px';
+          floatPanel.style.left = availLeft + 'px';
+          const mh = document.querySelector('.masthead');
+          const topY = mh ? Math.round(mh.getBoundingClientRect().bottom + 12) : 70;
+          floatPanel.style.top = topY + 'px';
+        } else if (!userDraggedFloat) {
+          floatPanel.classList.remove('is-rail-aligned');
+          floatPanel.style.width = '';
+          const initLeft = Math.max(12, window.innerWidth - floatPanel.offsetWidth - 18);
+          const initTop = Math.max(72, window.innerHeight - floatPanel.offsetHeight - 18);
+          floatPanel.style.left = initLeft.toFixed(0) + 'px';
+          floatPanel.style.top = initTop.toFixed(0) + 'px';
+        } else {
+          const r = floatPanel.getBoundingClientRect();
+          const pos = clampFloatPos(floatPanel, r.left, r.top);
+          floatPanel.style.left = pos.x.toFixed(0) + 'px';
+          floatPanel.style.top = pos.y.toFixed(0) + 'px';
+        }
+      }
+      positionSymbolFloat();
       if (floatBtnMh) floatBtnMh.classList.add('is-accent');
 
-      // Smooth clamped pointer dragging via header bar
       let dragOn = false, sx = 0, sy = 0, ox = 0, oy = 0;
       head.addEventListener('pointerdown', (e) => {
         if (e.button !== 0 || e.target.closest('button')) return;
@@ -1013,6 +1312,7 @@
       });
       head.addEventListener('pointermove', (e) => {
         if (!dragOn) return;
+        if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 4) userDraggedFloat = true;
         const pos = clampFloatPos(floatPanel, ox + (e.clientX - sx), oy + (e.clientY - sy));
         floatPanel.style.left = pos.x.toFixed(0) + 'px';
         floatPanel.style.top = pos.y.toFixed(0) + 'px';
@@ -1027,21 +1327,23 @@
       }
       head.addEventListener('pointerup', stopDrag);
       head.addEventListener('pointercancel', stopDrag);
-      window.addEventListener('resize', () => {
-        if (!floatPanel || floatPanel.hidden) return;
-        const r = floatPanel.getBoundingClientRect();
-        const pos = clampFloatPos(floatPanel, r.left, r.top);
-        floatPanel.style.left = pos.x.toFixed(0) + 'px';
-        floatPanel.style.top = pos.y.toFixed(0) + 'px';
-      }, { passive: true });
+      window.addEventListener('resize', positionSymbolFloat, { passive: true });
+      window.addEventListener('pdr:layout-change', positionSymbolFloat);
+      floatPanel._reposition = () => { userDraggedFloat = false; positionSymbolFloat(); };
     }
 
     function toggleSymbolFloat() {
+      const sb = window.__pdrSidebar;
+      if (sb && sb.isVisible() && sb.activeTab() === 'sym') {
+        sb.activate('toc');
+        if (floatBtnMh) floatBtnMh.classList.remove('is-accent');
+        return;
+      }
       if (floatPanel && !floatPanel.hidden) {
         floatPanel.hidden = true;
         if (floatBtnMh) floatBtnMh.classList.remove('is-accent');
       } else {
-        openSymbolFloat();
+        openSymbolFloat(false);
       }
     }
 
@@ -2009,11 +2311,79 @@
       }
     }
 
+    function isMarginRailActive() {
+      return !!(rail && window.getComputedStyle(rail).display !== 'none');
+    }
+
+    function renderSidebarNotes() {
+      const sb = window.__pdrSidebar;
+      if (!sb) return;
+      const bodyNotes = notes.filter(n => n.kind !== 'hl');
+      sb.tabNotes.hidden = bodyNotes.length === 0;
+      sb.tabNotes.textContent = ui.sbTabNotes + (bodyNotes.length ? ' ' + bodyNotes.length : '');
+      if (!bodyNotes.length && sb.activeTab() === 'notes') sb.activate('toc');
+      if (sb.syncChrome) sb.syncChrome();
+      sb.paneNotes.innerHTML = '';
+
+      const bar = document.createElement('div');
+      bar.className = 'sb-pane-bar';
+      const lbl = document.createElement('span');
+      lbl.style.cssText = 'font-size:0.73rem;color:var(--muted);margin-right:auto;';
+      lbl.textContent = ui.notesCount(bodyNotes.length);
+      const mBtn = document.createElement('button');
+      mBtn.type = 'button';
+      mBtn.className = 'sb-mini-btn';
+      mBtn.textContent = ui.notesManage;
+      mBtn.addEventListener('click', openNotesModal);
+      bar.append(lbl, mBtn);
+      sb.paneNotes.appendChild(bar);
+
+      if (!bodyNotes.length) {
+        const emp = document.createElement('div');
+        emp.className = 'sb-notes-empty';
+        emp.textContent = ui.notesHint;
+        sb.paneNotes.appendChild(emp);
+        return;
+      }
+
+      const list = document.createElement('div');
+      list.className = 'sb-notes-list';
+      bodyNotes.forEach((n) => {
+        const card = document.createElement('div');
+        card.className = 'sb-note-card' + (n.kind === 'ask' ? ' is-ask' : '');
+        const meta = document.createElement('div');
+        meta.className = 'sb-note-meta';
+        const kind = document.createElement('span');
+        kind.className = 'sb-note-kind';
+        kind.textContent = n.kind === 'ask' ? ui.tagAsk : ui.tagNote;
+        const ctx = document.createElement('span');
+        ctx.className = 'sb-note-quote';
+        const qInfo = formatQuoteLabel(n.quote, n.ctx);
+        ctx.textContent = qInfo.label;
+        ctx.title = qInfo.full;
+        meta.append(kind, ctx);
+        const p = document.createElement('p');
+        p.className = 'sb-note-txt';
+        p.textContent = n.text;
+        card.append(meta, p);
+        card.addEventListener('mouseenter', () => setLinked(n.id, true, n.kind === 'ask'));
+        card.addEventListener('mouseleave', () => setLinked(n.id, false, n.kind === 'ask'));
+        card.addEventListener('click', () => {
+          const target = article.querySelector('[data-note-id="' + n.id + '"]')
+            || (n.anchorBlk ? article.querySelector('[data-pdr-blk="' + n.anchorBlk + '"]') : null)
+            || (n.targetId ? document.getElementById(n.targetId) : null);
+          if (target) jumpToElement(target, false);
+        });
+        list.appendChild(card);
+      });
+      sb.paneNotes.appendChild(list);
+    }
+
     let marginEntries = [];
     let marginRaf = 0;
     function layoutMarginCards() {
       marginRaf = 0;
-      if (!rail || !marginEntries.length || window.innerWidth < 1340) return;
+      if (!rail || !marginEntries.length || !isMarginRailActive()) return;
       // Strict read phase first (zero layout thrashing!)
       const rTop = rail.getBoundingClientRect().top;
       const items = [];
@@ -2037,7 +2407,7 @@
       }
     }
     function scheduleLayoutMarginCards() {
-      if (!rail || !marginEntries.length || window.innerWidth < 1340) return;
+      if (!rail || !marginEntries.length || !isMarginRailActive()) return;
       if (!marginRaf) marginRaf = requestAnimationFrame(layoutMarginCards);
     }
 
@@ -2111,7 +2481,7 @@
       closeHlPop();
       marginEntries = [];
       if (rail) rail.innerHTML = '';
-      if (!notes.length) return;
+      if (!notes.length) { renderSidebarNotes(); return; }
 
       notes.forEach(n => {
         const hl = highlightNote(n);
@@ -2137,8 +2507,10 @@
           el.addEventListener('mouseleave', () => setLinked(n.id, false, n.kind === 'ask'));
           el.addEventListener('click', (ev) => {
             ev.stopPropagation();
-            if (window.innerWidth < 1340) {
-              openNotesModal();
+            if (!isMarginRailActive()) {
+              const sb = window.__pdrSidebar;
+              if (sb && sb.isVisible()) sb.activate('notes');
+              else openNotesModal();
             } else if (rail) {
               const c = rail.querySelector('.mn-card[data-note-id="' + n.id + '"]');
               if (c) { c.classList.toggle('is-expanded'); layoutMarginCards(); }
@@ -2151,7 +2523,7 @@
         card.className = 'mn-card' + (n.kind === 'ask' ? ' is-ask' : '');
         card.dataset.noteId = n.id;
 
-        const shortCtx = n.ctx ? n.ctx.split('·')[0].trim() : '';
+        const qInfo = formatQuoteLabel(n.quote, n.ctx);
         const head = document.createElement('div');
         head.className = 'mn-head';
         const dot = document.createElement('span');
@@ -2160,11 +2532,11 @@
         kindSpan.className = 'mn-kind';
         kindSpan.textContent = n.kind === 'ask' ? ui.tagAsk : ui.tagNote;
         head.append(dot, kindSpan);
-        if (shortCtx) {
+        if (qInfo.label) {
           const ctxSpan = document.createElement('span');
           ctxSpan.className = 'mn-ctx';
-          ctxSpan.textContent = shortCtx;
-          ctxSpan.title = n.ctx;
+          ctxSpan.textContent = qInfo.label;
+          ctxSpan.title = qInfo.full;
           head.appendChild(ctxSpan);
         }
         const delBtn = document.createElement('button');
@@ -2198,7 +2570,11 @@
       });
 
       layoutMarginCards();
+      renderSidebarNotes();
     }
+    window.addEventListener('pdr:layout-change', () => {
+      scheduleLayoutMarginCards();
+    });
 
     syncNotesPill();
 

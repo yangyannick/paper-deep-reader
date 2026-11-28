@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static quality-assurance checks for standalone paper-deep-reader HTML files (v2.0.0).
+"""Static quality-assurance checks for standalone paper-deep-reader HTML files (v2.1.0).
 
 Checks:
   1. Unreplaced @@TOKEN@@ placeholders
@@ -36,9 +36,9 @@ AI_CLICHES = [
     "至关重要",
     "奠定了坚实基础",
     "深入探讨",
-    "压了一个很硬的赌注",
-    "架构赌注",
-    "解剖台",
+    "综上所述",
+    "不言而喻",
+    "毫无疑问",
 ]
 
 

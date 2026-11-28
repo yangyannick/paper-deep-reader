@@ -7,12 +7,11 @@ Paywalled DOIs without a legal Open-Access PDF never fall back to unauthorized s
 they save verified bibliographic metadata and exit with code 2 so the caller can supply a local PDF.
 
 Usage:
-  python scripts/fetch_paper.py --source 2301.12345 --out temp/task
-  python scripts/fetch_paper.py --source https://arxiv.org/abs/1706.03762 --out temp/task
-  python scripts/fetch_paper.py --source 10.1038/s41586-021-03819-2 --out temp/task
-  python scripts/fetch_paper.py --source 10.1109/97.988715 --out temp/task
-  python scripts/fetch_paper.py --zotero-query "sparse histograms" --out temp/task
-  python scripts/fetch_paper.py --zotero-key ABCD1234 --out temp/task
+  python scripts/fetch_paper.py --source <arXiv_ID> --out temp/task
+  python scripts/fetch_paper.py --source https://arxiv.org/abs/<arXiv_ID> --out temp/task
+  python scripts/fetch_paper.py --source <DOI> --out temp/task
+  python scripts/fetch_paper.py --zotero-query "<paper title>" --out temp/task
+  python scripts/fetch_paper.py --zotero-key <ITEM_KEY> --out temp/task
 """
 from __future__ import annotations
 

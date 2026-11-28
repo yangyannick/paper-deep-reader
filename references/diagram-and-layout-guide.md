@@ -1,57 +1,51 @@
-# Visual Design System, Figures & Interactive Contract (v2.0.0)
+# Visual Design System, Figures & Interactive Contract (v2.1.0)
 
-Single source of truth for **source figure presentation, `.diag-svg` craft, declarative `widgets.js` markup, bespoke interactive UX rules, and native CSS classes** across Simplified Chinese and English (`<html lang>`).
+Single source of truth for **source figure presentation, `.diag-svg` craft, declarative `widgets.js` markup, bespoke interactive UX & subagent interface contract, and native CSS classes** across Simplified Chinese and English (`<html lang>`).
 
 ## 1. Warm Paper Morandi & Midnight Slate Palette Contract
 
-Use CSS variables and `.diag-svg` helper classes inside custom diagrams so they automatically adapt between Warm Paper Light and Midnight Slate Dark modes:
+Use CSS variables and `.diag-svg` helper classes inside custom diagrams and interactive widgets so they automatically adapt between Warm Paper Light and Midnight Slate Dark modes (never hardcode `#FFFFFF` / `#000000` backgrounds or inks inside custom SVGs):
 
 | Role | Light Hex | Dark Hex | CSS Var / `.diag-svg` Class |
 |---|---|---|---|
 | Page Ground | `#F7F5F0` | `#1B2028` | `var(--paper)` |
 | Card / Node Surface | `#FBF9F5` | `#272F3B` | `.d-card` (`--surface-tint` / `--border-strong`) |
 | Primary / Muted Ink | `#1C1917` / `#6B655E` | `#ECF1F7` / `#8E9DB0` | `var(--ink)` / `.d-muted`, `.d-edge` |
-| Scholarly Teal (Proposed / Active) | `#265867` (`#EEF5F7`) | `#7AB3C4` | `.d-teal` / `.d-edge-hot` |
-| Muted Sage (Gain / Lossless) | `#2A7A68` (`#EFF8F5`) | `#7FB5A5` | `.d-sage` |
-| Muted Terracotta (Risk / Trade-off) | `#C85A3F` (`#FDF3F0`) | `#C98B7D` | `.d-terra` |
-| Warm Ochre (Caution / Condition) | `#A66E38` (`#FDF7EE`) | `#C5A77B` | `.d-ochre` |
+| Scholarly Teal (Primary Focus / Active) | `#265867` (`#EEF5F7`) | `#7AB3C4` | `.d-teal` / `.d-edge-hot` |
+| Muted Sage (Positive Effect / Verified) | `#2A7A68` (`#EFF8F5`) | `#7FB5A5` | `.d-sage` |
+| Muted Terracotta (Risk / Trade-off / Contrast) | `#C85A3F` (`#FDF3F0`) | `#C98B7D` | `.d-terra` |
+| Warm Ochre (Caution / Condition / Highlight) | `#A66E38` (`#FDF7EE`) | `#C5A77B` | `.d-ochre` |
 
-*(Matplotlib SVGs and original raster crops stay on light paper in light mode and receive a softened plate in dark mode via `theme-morandi.css`—never invert statistical charts.)*
+*(Matplotlib SVGs and cropped raster images stay on light paper in light mode and receive a zero-reflow warm plate in dark mode via `theme-morandi.css`—never invert statistical charts.)*
 
 ---
 
 ## 2. Source Figure Forms, Numbering & `data-src` Coverage
 
-Every source figure must appear **visibly** (in body or inside `<details class="deep-dive">`)—there is **no "omit" option**. Divide labor by **Fidelity vs. Explanation**:
+Every source figure must appear **visibly** (in body or inside `<details class="deep-dive">`)—there is **no "omit" option**. Choose the presentation form strictly by **information nature**:
 
-| Figure Category | Presentation Form | Title Format (ZH / EN) |
+| Information Nature | Presentation Form | Title Format (ZH / EN) |
 |---|---|---|
-| **Data-backed quantitative chart** | Redraw in Morandi Matplotlib SVG to replace original (may split crowded panels into `a`/`b`) | `原文图 N（重绘）· ...` / `Figure N (redrawn) · ...` |
-| **Complex architecture / mechanism** (3D stacks, nested residual loops, dense schematics) | High-DPI crop (`220–300 DPI`) + **path-anchored `.fig-guide` reading breakdown** (portrait figures `H/W ≳ 1` use `.fig-split` left-image / right-guide; wide landscape figures stack image above `.fig-guide`; never use unordered `.sm-grid` cards to summarize prose instead of walking the figure) | `原文图 N · ...` / `Figure N · ...` |
-| **Simple schematic / small illustration** | High-DPI crop in compact frame (`.fig-frame.is-compact`, max `560px`) | `原文图 N · ...` / `Figure N · ...` |
-| **Photos / micrographs / waveforms / 100+ pt un-tabulated curves** | High-DPI crop (`220–300 DPI`) with `<img class="fig-img fig-zoomable">` | `原文图 N · ...` / `Figure N · ...` |
-| **Complementary pair** | Combined multi-panel keeping each subfigure visible | Label every subfigure with its original number |
-| **Secondary / appendix visuals** | High-DPI crop inside `<details class="deep-dive">` | `原文图 N · ...` / `Figure N · ...` |
-| **Added reading-aid diagram** (panorama, comparison, walkthrough) | Custom `.diag-svg` (or analytical Matplotlib SVG) | `图解 A · ...` / `Explainer A · ...` |
+| **Data-reconstructable quantitative chart** (exact data available in tables/prose, and redrawing improves scale, legibility, or visual harmony) | Redraw in Morandi Matplotlib vector SVG (may split overly dense panels into `a`/`b`) | `原文图 N（重绘）· ...` / `Figure N (redrawn) · ...` |
+| **Fidelity-dependent original figure** (any schematic, mechanism, structural diagram, experimental apparatus, pathway, map, micrograph, photograph, waveform, or dense un-tabulated curve where redrawing loses fidelity) | High-DPI crop (`220–300 DPI`) with `<img class="fig-img fig-zoomable">` (use `.fig-frame.is-compact` max `560px` for small simple illustrations; fold secondary/appendix galleries into `<details class="deep-dive">`). Add a flow-ordered **`.fig-guide`** whenever the image contains unfamiliar labels, multi-layer structure, or non-verbal visual encodings | `原文图 N · ...` / `Figure N · ...` |
+| **Complementary source pair** | Combined multi-panel keeping each subfigure visible | Preserve every original subfigure number |
+| **Added reading-aid visual** (custom explainer or derived chart revealing a non-obvious pattern) | Custom `.diag-svg` or Matplotlib SVG | `图解 A · ...` / `Explainer A · ...` |
 
-- **Path-anchored reading guide (`.fig-guide`) standard for complex original crops**: Never summarize the body prose in 3–4 unordered `.sm-grid` cards. Instead, place a `.fig-guide` (inside `.fig-split` beside portrait figures, or directly inside `.fig-frame` below wide landscape figures) meeting three rules:
-  1. **Follow visual flow**: Order entries along the diagram's actual reading path (bottom-to-top or left-to-right), covering start-to-finish without dropping input/output layers;
-  2. **Anchor every core label**: In cross-language monographs, explicitly map `<span class="fg-term">Original Label</span> → <strong>中文译名</strong>` so readers who do not know the embedded English terms can trace every box directly;
-  3. **Decode non-verbal graphic cues**: Explicitly explain symbols, loops, and routing arrows (e.g., `⊕`, `N×`, bypass residual lines, split/merged arrow sources, 3D stacked brackets `h`) using `<li class="fg-sym">` where helpful.
-- **Mandatory `data-src`**: Add `data-src="fig1"`, `data-src="tab2"`, or `data-src="fig3 fig4"` (matching `source_inventory.json` IDs) on the `<figure>`, `.table-wrap`, or `<details class="deep-dive">` accounting for each source figure/table so `qa_static.py --inventory` can verify coverage.
-- **Cropping pipeline**: `extract_pdf.py --crop PAGE:x0,y0,x1,y1:name.png` (`220–300 DPI`) → `assemble_html.py --img TOKEN=path` (auto WebP/PNG).
+- **Flow-ordered `.fig-guide` standard** (place beside portrait crops `H/W ≳ 1` via `.fig-split`, or directly below wide landscape crops inside `.fig-frame`; never summarize prose in unordered `.sm-grid` cards):
+  1. **Follow visual flow**: Order entries along the diagram's natural reading path from start to finish without skipping boundary layers;
+  2. **Anchor original labels**: When the monograph language differs from the figure language, map `<span class="fg-term">Original Label</span> → <strong>Target-Language Term</strong>` so readers can trace every box directly;
+  3. **Decode non-verbal visual encodings**: Explicitly explain any meaning conveyed without prose labels—graphic symbols, line styles/directions/branches, color or shading regions, grouping/repetition markers, or spatial hierarchy—using `<li class="fg-sym">` where helpful.
+  4. **No caption duplication**: When `.fig-guide` already walks through the figure, keep `<figcaption>` to a 1-line source provenance note (`原文图 N（第 X 页）。`).
+- **Mandatory `data-src`**: Tag `<figure>`, `.table-wrap`, or `<details class="deep-dive">` with `data-src="fig1"`, `data-src="tab2"`, or `data-src="fig3 fig4"` matching `source_inventory.json` IDs so `qa_static.py --inventory` verifies coverage.
+- **Cropping pipeline**: `extract_pdf.py --crop PAGE:x0,y0,x1,y1:name.png` (`220–300 DPI`) → `assemble_html.py --img TOKEN=path`.
 
 ---
 
-## 3. Five Diagram Archetypes & Vector Craft (`.diag-svg`)
+## 3. Custom Explainer Diagrams (`.diag-svg`)
 
-1. **Whole-Paper Panorama** (`data-jump="#sec-..."`): 10–14 concise nodes mapping the paper's arc (pipeline, taxonomy tree, or theorem DAG); never 30+ node spiderwebs.
-2. **Parallel Dual-Track Comparison**: Default for structurally different baseline vs. proposed flows (1-glance contrast + print fidelity).
-3. **Mechanism / Data-Flow Pipeline**: Annotate tensor shapes, units, equation links, and bottlenecks; wire `.fig-steps` + `.step-vals` for concrete step-throughs.
-4. **Decision Tree / Cohort Flow**: Orthogonal routing for conditional thresholds or sample screening → exclusions (incl. footnotes) → arms → metrics.
-5. **Same-Coordinate View Toggle (`data-set-view`)**: ONLY for overlapping diffs sharing identical axes/topology.
+Create a custom `.diag-svg` **only** when spatializing a relationship makes it substantially clearer than linear prose—whether evolution/process order, side-by-side structural contrast, hierarchy/dependency structure, or state transitions. Annotate nodes and edges with the domain's decisive constraints (dimensions, units, conditions, thresholds, or equation links). Use `data-set-view` only when contrasting views share identical coordinates/topology; draw a whole-paper panorama (`data-jump`) only for non-linear papers lacking an overview figure.
 
-**Craft rules**: ≥32–44px gaps between stage boxes; anchor arrows at box edge midpoints; route feedback loops outside boxes; use Unicode subscripts (`xₜ`, `x̂ₜ`) since KaTeX ignores `<svg>`; match visual grouping and connectors strictly to real topology; separate panorama vs. close-up granularity; write labels in target language (keeping standard acronyms/variables).
+**Vector craft rules**: ≥32–44px gaps between stage boxes; anchor arrows at box edge midpoints; route return/feedback lines cleanly outside boxes; use Unicode subscripts/superscripts (`xₜ`, `x̂`) since KaTeX ignores `<svg>`; match connector geometry strictly to real topology; apply `style="paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round;"` behind labels that cross lines; write labels in the target language (keeping standard acronyms/symbols).
 
 ---
 
@@ -61,51 +55,59 @@ Every source figure must appear **visibly** (in body or inside `<details class="
 Opens on the **final state (`N / N`)**; Play replays `1 → N`. Stage cards carrying non-zero `data-step` inside `.fig-steps` SVGs automatically get hover preview (120ms debounce; updates `.step-vals`, `.steps-notes`, and preview badge without moving the slider or dimming `.step-vals`) and click-to-jump (or Enter/Space; multi-step cards like `0 5 6` cycle `5 ↔ 6`; does not open Lightbox or hijack `[data-jump]`), synced live inside the zoomed Lightbox. Use `class="step-only" data-step="k"` for transient badges; cap `data-flow` to ≤1 figure/page.
 
 ```html
-<figure class="fig-frame fig-steps" id="fig-walk" data-lightbox-title="图解 B · 流水线与微例推演">
+<figure class="fig-frame fig-steps" id="fig-walk" data-lightbox-title="图解 A · 关键流程数值推演">
   <div class="fig-header">
-    <div class="fig-title">图解 B · 流水线与微例推演</div>
-    <div class="fig-actions"><button class="btn-zoom" type="button" data-zoom-btn>⤢ 放大查看</button></div>
+    <div class="fig-title">图解 A · 关键流程数值推演</div>
+    <div class="fig-actions"><button class="btn-zoom" type="button" data-zoom-btn>⤢ 放大</button></div>
   </div>
   <div class="fig-svg-wrap fig-zoomable">
-    <svg class="diag-svg" viewBox="0 0 860 260" role="img" aria-label="方法流水线图">
-      <g class="svg-node" data-ref-node="enc" data-step="0 1">
-        <rect class="d-teal" x="24" y="50" width="180" height="72" rx="10" stroke-width="1.6"/>
-        <text x="114" y="82" text-anchor="middle" font-size="14" font-weight="700">阶段 1 · 预测</text>
-        <text class="d-muted" x="114" y="104" text-anchor="middle" font-size="11.5">式 (1): x̂ₜ = Σ aₖ xₜ₋ₖ</text>
+    <svg class="diag-svg" viewBox="0 0 860 240" role="img" aria-label="关键流程步进推演图">
+      <g class="svg-node" data-ref-node="s1" data-step="0 1">
+        <rect class="d-teal" x="24" y="44" width="180" height="72" rx="10" stroke-width="1.6"/>
+        <text x="114" y="76" text-anchor="middle" font-size="14" font-weight="700">步骤 1 · 输入变换</text>
+        <text class="d-muted" x="114" y="98" text-anchor="middle" font-size="11.5">式 (1): u = f(x)</text>
       </g>
-      <path class="d-edge-hot" pathLength="1" data-step="2" data-flow="teal" data-every="1300" d="M204 86 H292"/>
+      <path class="d-edge-hot" pathLength="1" data-step="2" data-flow="teal" data-every="1300" d="M204 80 H292"/>
       <g class="step-vals" font-family="monospace" font-size="12">
-        <text data-step="1" x="114" y="152" text-anchor="middle">输入: [120, 122, 125]</text>
-        <text data-step="2" x="114" y="152" text-anchor="middle">预测 x̂₃ = 124 → 残差 e₃ = +1</text>
+        <text data-step="1" x="114" y="146" text-anchor="middle">输入 x = 2.0 → u = 1.41</text>
+        <text data-step="2" x="114" y="146" text-anchor="middle">输出 y = 0.82（收敛）</text>
       </g>
       <g class="flow-dots" aria-hidden="true"></g>
     </svg>
   </div>
   <ol class="steps-notes">
-    <li><strong>第 1 步：</strong>读取前序样本并按式 (1) 计算预测值。</li>
-    <li><strong>第 2 步：</strong>计算残差 e₃ = +1 并送入熵编码器。</li>
+    <li><strong>输入变换：</strong>将原始输入按式 (1) 映射至中间量 u = 1.41。</li>
+    <li><strong>状态更新：</strong>经核心算子收敛得到输出 y = 0.82。</li>
   </ol>
-  <figcaption class="fig-caption">悬停阶段卡片预览中间量；点击卡片或播放条逐步推演。</figcaption>
 </figure>
 ```
 
 ### 4.2 View Toggle (`data-set-view`), Linking (`data-ref`), Symbols (`data-sym-table`) & Tables (`data-interactive`)
-- **`data-set-view`**: Put `data-view="after"` on `<figure>`, `.view-switch` buttons with `data-set-view="before"|"after"`, and matching `[data-view-panel="before"|"after"]` SVG `<g>` or wrapper `<div>`s. Never add inline `style="display:none"` or `hidden` on `[data-view-panel]`.
-- **`data-ref` / `data-ref-node`**: Pair prose `<span class="ref-term" data-ref="k">` with SVG `data-ref-node="k"`. Prose hover highlights SVG only (does not trigger stepper preview).
-- **`<table data-sym-table>`**: Columns `[Symbol, Domain/Unit, Meaning]` (optional `tr[data-sym-def="T, T_win"]`). Auto-binds hover quick-cards onto rendered KaTeX (`$$...$$` and `$...$`) plus draggable `Σ 符号` floating sheet.
-- **`<table data-interactive>`**: Inside `.table-wrap[data-src="tab1"][data-table-title="原文表 1 · ..."]`. Auto-adds search, row count, CSV copy, and sort (pins `.row-total`; skips merged headers or `<5` rows). Add `th[data-better="high"|"low"]` **only** on comparable common-scale performance metrics.
-- **Drawers, Notes & Jumps**: `<details class="deep-dive"><summary>标题 <span class="pill">附录</span></summary><div class="deep-dive-body">...</div></details>`; `<div class="aside-note"><strong>注：</strong>...</div>`; `<a class="xref" href="#eq-1">式 (1)</a>`; `data-jump="#sec-02"`.
+- **`data-set-view`**: Put `data-view="after"` on `<figure>`, `.view-switch` buttons with `data-set-view="before"|"after"`, and matching `[data-view-panel="before"|"after"]` SVG `<g>` or wrapper `<div>`s. Never put inline `style="display:none"` or `hidden` on `[data-view-panel]`.
+- **`data-ref` / `data-ref-node`**: Pair prose `<span class="ref-term" data-ref="k">` with SVG `data-ref-node="k"`. Prose hover highlights SVG only (never triggers stepper preview).
+- **`<table data-sym-table>`**: Columns `[Symbol, Value/Domain, Meaning]` (optional `tr[data-sym-def="x, x_i"]`). Auto-binds hover quick-cards onto rendered KaTeX (`$$...$$` and `$...$`) plus the rail-aligned / left-dockable `Σ 符号` sheet.
+- **`<table data-interactive>`**: Inside `.table-wrap[data-src="tab1"][data-table-title="原文表 1 · ..."]`. Auto-adds search, row count, CSV copy, and sort (pins `.row-total`; skips merged headers or `<5` rows). Add `th[data-better="high"|"low"]` **only** on comparable common-scale metrics.
+- **Drawers, Asides & Jumps**: `<details class="deep-dive"><summary>标题 <span class="pill">附录</span></summary><div class="deep-dive-body">...</div></details>`; `<div class="aside-note"><span class="aside-tag">直觉</span>...</div>`; `<a class="xref" href="#eq-1">式 (1)</a>`; `data-jump="#sec-02"`.
 
 ---
 
-## 5. Bespoke Interactive Contract (`--extra-js`)
+## 5. Bespoke Interactive Components & Subagent Interface Contract
 
-1. **Reuse Infrastructure**: Never re-implement TOC, Lightbox, interactive tables, KaTeX symbol cards, highlights/marginalia, `.fig-steps`, or `data-set-view`.
-2. **Freeform Domain Visuals (No Forced Dashboard Cage)**: Craft bespoke `--extra-js` visuals whenever backed by an explicit formula, model, or measured parameter grid (or requested by the user). `.live-card` is an optional convenience shell, never mandatory. Compact scoped `<style>` with a unique prefix (e.g., `.lab-*`) is allowed using **Morandi CSS variables** only so Light/Dark modes stay harmonious; zero external libraries.
-3. **Three Pure UX Laws**:
-   - **Question-Driven**: Answers a specific body question, displays a 1-sentence "what to observe" cue, and states its takeaway in prose for static/print readers.
-   - **Zero Dead Controls**: Initializes at the paper's actual setup **and** visibly updates on every control interaction. If a parameter is invariant in the paper's default mode (e.g., scaled $d_k$), render the unscaled vs. scaled contrast side-by-side so the invariance itself becomes immediately visible.
-   - **Unmistakable Controls**: Style mode switches as clearly clickable segmented buttons/radios with distinct active/inactive states and keyboard support—never static-looking badges.
+### Trigger Principle (Restrained, High-Leverage, Zero Count Quota)
+Build a bespoke interactive component whenever **letting the reader take one action—changing a condition, advancing a process, switching a perspective, or selecting a local element—builds intuition that static visuals and prose cannot**. Keep counts restrained so every widget earns its place; never force interactivity onto routine tables or self-evident setups.
+
+### Three UX & Integrity Laws
+1. **Self-Explanatory & Grounded**: Answers a concrete body question cleanly without verbose "how to use this widget" paragraphs; keeps controls unmistakable (real segmented buttons, sliders, clickable nodes—never static-looking badges).
+2. **Zero Dead Controls**: Initializes at the paper's actual setup **and** visibly updates on every control interaction. If a quantity remains invariant under the paper's default setting, render the contrasting condition side-by-side so the invariance itself becomes immediately visible.
+3. **Honest Scope Footnote**: Use exact paper equations, models, or measured data whenever available; when part of a visual uses an illustrative example to demonstrate a mechanism (e.g., schematic flow or illustrative weights), state that cleanly in a single `.lab-caption` line at the bottom of `.lab-box`—never conflate illustrative values with measured paper results.
+
+### Built-In `.lab-box` Primitives & Parallel Subagent Contract
+`assets/theme-morandi.css` natively provides `.lab-box`, `.lab-head`, `.lab-title`, `.lab-cue`, `.lab-toolbar`, `.lab-seg`, `.lab-btn`, `.lab-sliders`, `.lab-slider-item`, `.lab-svg-wrap`, `.lab-readout`, `.lab-metric`, `.lab-m-k`, `.lab-m-v` (`.lab-v-teal`/`.lab-v-terra`/`.lab-v-sage`/`.lab-v-ochre`), `.lab-m-sub`, and `.lab-caption`.
+
+When dispatching an independent interactive widget or complex `.diag-svg`/`.fig-steps` diagram to a parallel subagent:
+1. **Main agent provides a self-contained Brief**: target language, exact conceptual goal, verified formulas/numbers/example items, unique ID prefix (e.g., `lab-w1-*`), placeholder token (`@@WIDGET_1@@`), and output file paths (`widget_1.html`, `widget_1.js`, optional minimal `widget_1.css`).
+2. **Subagent never re-reads the source PDF**: works exclusively from the brief and built-in `.lab-*` / Morandi CSS variables (`var(--teal)`, `var(--ochre)`, `var(--sage)`, `var(--terra)`, `var(--surface)`, `var(--surface-tint)`, `var(--ink)`, `var(--muted)`, `var(--border)`).
+3. **Clean Delivery**: Self-invoking IIFE in `widget_1.js` (zero global pollution, handles both `loading` and already-ready DOM), zero external JS libraries, dark-mode safe colors, and zero overlapping SVG text labels. Main agent stitches via `assemble_html.py --frag WIDGET_1=... --extra-js ... [--extra-css ...]` and verifies visually in Stage 4.
 
 ---
 
@@ -122,9 +124,9 @@ Opens on the **final state (`N / N`)**; Play replays `1 → N`. Stage cards carr
 <div class="page-shell">
   <aside class="sidebar" aria-label="文章导航">
     <nav class="toc-card">
-      <div class="toc-heading">Contents · 目录</div>
+      <div class="toc-heading">目录</div>
       <ul class="toc-list" id="toc-list">
-        <li><a href="#sec-exec">核心导读</a></li>
+        <li><a href="#sec-exec">核心摘要</a></li>
         <li><a href="#sec-01">01 · 引言</a></li>
       </ul>
     </nav>
@@ -137,14 +139,14 @@ Opens on the **final state (`N / N`)**; Play replays `1 → N`. Stage cards carr
 
 | Component | Class Structure (`assets/theme-morandi.css`) |
 |---|---|
-| **Hero & Highlights** | `.hero-card` → `.hero-accent-bar` + `.hero-body` (`.hero-kicker`, `h1`, `.hero-subtitle`, `.meta-ribbon` → `.meta-item` `span`/`strong`) + `.kpi-grid` *(elastic 2–4 cols)* → `.kpi-cell` (`.kpi-num` + `.kpi-teal`/`.kpi-sage`/`.kpi-ochre`/`.kpi-terra`, `.kpi-label`, `.kpi-sub`) |
-| **Core Overview** | `.exec-summary` → `.exec-summary-title` + `<p>` + `<ul><li>` |
+| **Hero & Highlights** | `<section class="hero-card">` → `.hero-accent-bar` + `.hero-body` (`.hero-kicker`, `h1`, `.hero-subtitle`, `.meta-ribbon` → `.meta-item` `span`/`strong`) + **sibling** `.kpi-grid` *(full-bleed 2–4 elastic cols outside `.hero-body`)* → `.kpi-cell` (`.kpi-num` + `.kpi-teal`/`.kpi-sage`/`.kpi-ochre`/`.kpi-terra`, `.kpi-label`, `.kpi-sub`) |
+| **Structured Abstract** | `.exec-summary` → `.exec-summary-title` + `<p>` + `<ul><li>` |
 | **Headings** | `<section id="sec-01">` → `<h2><span class="sec-idx">01</span> Title <span class="src-sec">§2</span></h2>`; `<h3>Sub <span class="src-sec">§2.1</span></h3>` |
-| **Equation / Aside** | `.eq-box[id]` → `.eq-label` + `$$...$$` + optional `.eq-note`; in-place note `.aside-note` |
-| **Figure Frame** | `<figure class="fig-frame [is-compact] [fig-steps]" id="fig-1" data-src="fig1" data-lightbox-title="...">` → `.fig-header` (`.fig-title`, `.fig-actions` → `button.btn-zoom[data-zoom-btn]`) + `.fig-svg-wrap.fig-zoomable` (or `img.fig-img.fig-zoomable`) + `figcaption.fig-caption` |
-| **Figure Reading Guide** | Portrait original: `.fig-split` → `.fig-svg-wrap` (left) + `.fig-guide` (right); Landscape original: `.fig-guide` directly below `.fig-svg-wrap`. Inside `.fig-guide`: `.fig-guide-head` + `ol.fig-guide-list` → `li[.fg-sym]` (`span.fg-step` + `span.fg-term` + `strong` + concise role/arrow explanation) |
+| **Equation / Mentor Aside** | `.eq-box[id]` → `.eq-label` + `$$...$$` + optional `.eq-note`; Mentor aside: `.aside-note` → `<span class="aside-tag">...</span>` + concise prose or short `<ul>` |
+| **Figure Frame** | `<figure class="fig-frame [is-compact] [fig-steps]" id="fig-1" data-src="fig1" data-lightbox-title="...">` → `.fig-header` (`.fig-title`, `.fig-actions` → `button.btn-zoom[data-zoom-btn]`) + `.fig-svg-wrap.fig-zoomable` (or `img.fig-img.fig-zoomable`) + optional `figcaption.fig-caption` |
+| **Figure Reading Guide** | Portrait original: `.fig-split` → `.fig-svg-wrap` (left) + `.fig-guide` (right); Landscape original: `.fig-guide` directly below `.fig-svg-wrap`. Inside `.fig-guide`: `.fig-guide-head` + `ol.fig-guide-list` → `li[.fg-sym]` (`span.fg-step` + `span.fg-term` + `strong` + concise explanation) |
 | **Table Frame** | `.table-wrap[id][data-src][data-table-title]` → `table[data-interactive\|data-sym-table][.compact-table]` (`.num`, `tr.row-total`, `.delta-pos`/`.delta-neg`/`.delta-neu`, `th[data-better]`) |
-| **Case / Limits / Transfer** | `.sm-grid` *(2–3 col)* or `.sm-grid.is-vertical` *(stacked wide)* → `.sm-card` (`.sm-head` → `.sm-name`/`.sm-k`, `.sm-desc`); `.audit-grid` → `.audit-card` (`.sev-high`/`.sev-mid`/`.sev-scope`/`.sev-sys`, `.audit-title`, `<p>`); `.transfer-grid` → `.transfer-card` (`.transfer-num`, `<h4>`, `<p>`) |
-| **Explorer / Sources** | Optional `.live-card` (`.live-head`, `.live-controls` → `.live-slider-row`, `.live-readout`); `.sources-box` (`<h3>` + `<ul>`); `.pill` + `.pill-teal`/`.pill-sage`/`.pill-ochre`/`.pill-terra` |
+| **Interactive Lab** | `.lab-box[id]` → `.lab-head` (`.lab-title`, `.pill`) + optional `.lab-cue` + `.lab-toolbar` (`.lab-seg`, `.lab-btn`) + `.lab-sliders` (`.lab-slider-item`) + `.lab-svg-wrap` + `.lab-readout` (`.lab-metric` → `.lab-m-k`, `.lab-m-v`, `.lab-m-sub`) + optional `.lab-caption` |
+| **Cases / Limits / Sources** | `.sm-grid` *(2–3 col)* or `.sm-grid.is-vertical` → `.sm-card`; `.audit-grid` → `.audit-card` (`.sev-high`/`.sev-mid`/`.sev-scope`/`.sev-sys`, `.audit-title`, `<p>`); optional `.transfer-grid` → `.transfer-card`; `.sources-box` (`<h3>` + `<ul>` + optional `<p class="errata-note">`); `.pill` + `.pill-teal`/`.pill-sage`/`.pill-ochre`/`.pill-terra` |
 
-**Built-in automatically via `widgets.js`**: Masthead Light/Dark toggle, `A−`/`A+`, draggable `Σ 符号` floating sheet, filtered `✎ 笔记 N` drawer + Markdown export; frameless sidebar with `本篇插图`/`本篇表格` drawers & reading progress; KaTeX-safe 3-color highlighter + wide-screen marginalia (`≥1340px`); 120fps pan/zoom Lightbox preserving `.fig-steps` & `data-set-view`; clean `@media print`.
+**Built-in automatically via `widgets.js` (v2.1.0)**: Zero-reflow instant Light/Dark toggle, `A−`/`A+`, collapsible sidebar (`☰`, auto-reclaiming right margin notes on `1025–1239px`), symmetric fluid 3-col layout (`>=1240px`), right-gutter full-width `Σ` symbol sheet (auto left-dock on `<1240px`, with dock/pop-out toggle), persistent left-sidebar `Notes` index when ≥1 note, language-aware truncated quote headers on all note cards, filtered `Notes` modal + Markdown export, KaTeX-safe 3-color highlighter, 120fps pan/zoom Lightbox preserving `.fig-steps` & `data-set-view`, and clean `@media print`.

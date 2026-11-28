@@ -9,9 +9,11 @@ Usage:
     --title "Paper Title — Deep Reading" \
     --body workdir/body.html \
     --out output/paper-deep-read.html \
+    --frag WIDGET_1=workdir/widget1.html \
     --svg SVG_PLOT1=workdir/plot1.svg \
     --img IMG_FIG1=workdir/crops/fig1.png \
-    --extra-js workdir/custom_widgets.js \
+    --extra-css workdir/widget1.css \
+    --extra-js workdir/widget1.js \
     [--offline-katex] [--no-minify]
 """
 import argparse
@@ -223,10 +225,11 @@ def main() -> None:
     ap.add_argument("--lang", default="zh-CN", help="HTML lang attribute (default: zh-CN).")
     ap.add_argument("--body", required=True, help="Path to HTML body fragment (content inside <body>).")
     ap.add_argument("--out", required=True, help="Output standalone HTML path.")
+    ap.add_argument("--frag", action="append", default=[], help="HTML fragment token replacement as TOKEN=path/to/frag.html (replaces @@TOKEN@@; repeatable).")
     ap.add_argument("--svg", action="append", default=[], help="SVG token replacement as TOKEN=path/to/file.svg (replaces @@TOKEN@@).")
     ap.add_argument("--img", action="append", default=[], help="Raster image data-URI replacement as TOKEN=path/to/crop.png (replaces @@TOKEN@@, auto-optimizes large PNGs).")
-    ap.add_argument("--extra-css", help="Optional path to page-specific incremental CSS.")
-    ap.add_argument("--extra-js", help="Optional path to page-specific JS (e.g. live formula slider).")
+    ap.add_argument("--extra-css", action="append", default=[], help="Optional path to page/widget-specific incremental CSS (repeatable).")
+    ap.add_argument("--extra-js", action="append", default=[], help="Optional path to page/widget-specific JS (repeatable).")
     ap.add_argument(
         "--offline-katex",
         action="store_true",
@@ -243,8 +246,10 @@ def main() -> None:
     widgets_js = (ASSETS_DIR / "widgets.js").read_text(encoding="utf-8")
     body_html = Path(args.body).read_text(encoding="utf-8")
 
-    extra_css = Path(args.extra_css).read_text(encoding="utf-8") if args.extra_css else ""
-    extra_js = Path(args.extra_js).read_text(encoding="utf-8") if args.extra_js else ""
+    extra_css_parts = [Path(p).read_text(encoding="utf-8") for p in args.extra_css if p]
+    extra_js_parts = [Path(p).read_text(encoding="utf-8") for p in args.extra_js if p]
+    extra_css = "\n\n".join(part.strip() for part in extra_css_parts if part.strip())
+    extra_js = "\n;\n".join(part.strip() for part in extra_js_parts if part.strip())
 
     optimize = not args.no_minify
     if optimize:
@@ -253,6 +258,14 @@ def main() -> None:
             extra_css = minify_css(extra_css)
 
     unmatched_tokens: list[str] = []
+    for spec in args.frag:
+        if "=" not in spec:
+            raise ValueError(f"--frag must be TOKEN=PATH, got: {spec}")
+        token, frag_path = spec.split("=", 1)
+        frag_html = Path(frag_path).read_text(encoding="utf-8").strip()
+        body_html, matched = replace_asset_token(body_html, token, frag_html)
+        if not matched:
+            unmatched_tokens.append(token)
     for idx, spec in enumerate(args.svg, start=1):
         if "=" not in spec:
             raise ValueError(f"--svg must be TOKEN=PATH, got: {spec}")
