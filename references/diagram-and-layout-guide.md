@@ -1,4 +1,4 @@
-# Visual Design System, Figures & Interactive Contract (v2.3.0)
+# Visual Design System, Figures & Interactive Contract (v2.3.1)
 
 Single source of truth for **source figure presentation, `.diag-svg` craft, declarative `widgets.js` markup, Concept-First bespoke interactivity, and native Morandi CSS skin primitives** across Simplified Chinese and English (`<html lang>`).
 
@@ -98,10 +98,10 @@ Opens on the **final state (`N / N`)**; Play replays `1 → N`. Stage cards carr
 2. **One Universal Litmus Test — Mechanism Made Visible vs. Repackaged Restatement**:
    - **Build it (Mechanism Made Visible)**: Every user action drives the concept's real mathematical relations, structural constraints, or evolutionary rules to render a live change in internal state or causal behavior, letting the reader *witness why it works or fails*.
    - **Skip it (Repackaged Restatement)**: Do **not** build an interactive module that merely wraps static body/table results in clickable controls or uses subjective decorative summaries to restate prose conclusions.
-3. **Zero Count Quota + Cognitive Orthogonality**: Never cap widget counts by number (0, 1, 3, or more are all valid). Every interactive module should unlock a **distinct** comprehension barrier—merge tightly coupled facets of the same mechanism into one deeper, coherent module rather than fragmenting into overlapping shallow panels, and never duplicate a source table's static result series inside an interactive canvas.
+3. **Zero Count Quota + Cognitive Orthogonality**: Never cap widget counts by number (0, 1, 3, or more are all valid). Every interactive module should unlock a **distinct** comprehension barrier—merge tightly coupled facets of the same dynamic mechanism into one coherent module rather than fragmenting into overlapping shallow panels, and never duplicate a source table's static result series inside an interactive canvas. At the same time, keep **static minimal walkthroughs** and **dynamic interactive modules** cleanly decoupled: do not drop a static walkthrough merely because an interactive module touches the same concept, and do not bloat an interactive module with opaque step-by-step bookkeeping better served by a concise static trace.
 
 ### Four UX & Integrity Laws
-1. **Self-Explanatory & Grounded**: Answers a concrete body question cleanly without verbose "how to use this widget" paragraphs; keeps controls unmistakable (real buttons, sliders, clickable nodes/cells—never static-looking badges).
+1. **Self-Explanatory (Zero Implicit Context)**: Every state—and every state transition triggered by a control—must make sense *cold* to a first-time reader without unstated assumptions carried only in the author's head. Answer a concrete body question cleanly without verbose "how to use this widget" paragraphs, and keep interactive controls unmistakable (real buttons, sliders, clickable nodes/cells—never static-looking badges).
 2. **Zero Dead Controls**: Initializes at the paper's actual setup and produces clear visual feedback on every action (when demonstrating an invariance or robustness property, include a reference baseline or contrasting condition so that stability itself becomes visually clear).
 3. **JS-Computed Dynamic Values**: Compute all formula-derived numbers inside `widget_N.js` on load rather than hardcoding calculated figures in HTML, preventing drift between markup and live math (keep structural labels readable in HTML).
 4. **Honest Scope Footnote**: Use exact paper equations, models, or measured data whenever available; when part of a visual uses an illustrative example to demonstrate a mechanism, state that cleanly in a single `.lab-caption` line at the bottom of `.lab-box`—never conflate illustrative values with measured paper results.

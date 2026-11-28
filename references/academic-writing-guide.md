@@ -1,4 +1,4 @@
-# Academic Writing & Content Architecture Guide (v2.3.0)
+# Academic Writing & Content Architecture Guide (v2.3.1)
 
 Single source of truth for **content architecture, Source vs. Mentor layer separation, difficulty-weighted pacing, anti-repetition, and cross-language academic prose** in `paper-deep-reader`.
 
@@ -30,13 +30,13 @@ Write `<workdir>/reading_plan.md` once right after page inspection and upfront n
   | Table 2 | 04 Results | Interactive table |
   | Appendix Fig. S1–S2 | 05 Appendix | Crops in deep-dive |
 - Obstacle -> Aid Diagnosis (Three-Tier: Source / Optional Public Web / Local):
-  | Comprehension Obstacle | Source § | Best-Fit Aid (walkthrough / diagram / interactive / aside) | Signal |
-  | <Paper's core proposed mechanism> | §... | <best-fit form — interactive only if manipulation unlocks intuition> | Source |
-  | <Counter-intuitive design or community pain point> | §... | <best-fit form> | Public Web / Local |
+  | Comprehension Obstacle | Source § | Best-Fit Aid(s) (walkthrough / diagram / interactive / aside) | Signal |
+  | <Paper's core proposed mechanism> | §... | <orthogonal best-fit aid(s) — e.g., static walkthrough + interactive when both unlock distinct intuition> | Source |
+  | <Counter-intuitive design or community pain point> | §... | <best-fit form(s)> | Public Web / Local |
 ```
 
 **Three-Tier Obstacle Diagnosis & Fact Firewall**:
-1. **Tier 1 · Source structural diagnosis (every paper)**: Examine (a) the paper's **core proposed mechanism/structure** (can a reader trace inputs → internal transformation → outputs from static text alone?), (b) **counter-intuitive design choices**, and (c) **multi-dimensional or multi-step static bottlenecks**. Prioritize assigning the core mechanism its **best-fit reading aid** (concrete walkthrough, step diagram, or interactive widget)—do *not* force interactivity onto formal proofs or prose where a static walkthrough is clearer.
+1. **Tier 1 · Source structural diagnosis (every paper)**: Examine (a) the paper's **core proposed mechanism/structure** (can a reader trace inputs → internal transformation → outputs from static text alone?), (b) **counter-intuitive design choices**, and (c) **multi-dimensional or multi-step static bottlenecks**. Assign each obstacle its **best-fit reading aid(s)**—recognizing that a **concrete minimal walkthrough** (tracing one clean, mentally verifiable instance linearly from premise/input to conclusion/output) and a **dynamic interactive module** (manipulating variables or conditions to witness causal behavior or regime shifts) serve **distinct cognitive jobs** and may complement each other on the same hard concept (do *not* drop a helpful static walkthrough merely because an interactive module covers the same topic, and do *not* force interactivity onto formal proofs or prose where a static walkthrough is clearer).
 2. **Tier 2 · Optional public web calibration (open-ended queries only)**: **Only** when the source carries a public identifier (arXiv ID, DOI, or published venue) and web search is available, run at most 1–2 concise queries (snippets only) to check where human readers actually get stuck. Use **open-ended queries** containing only the paper title plus generic pain-point terms (e.g., `confusing`, `intuition`, `walkthrough`, `OpenReview`)—**never pre-seed specific sub-mechanism or equation names into the query**, which induces confirmation bias; never query private or unpublished manuscript titles.
 3. **Tier 3 · Local domain-mentor fallback**: When offline, unindexed, or newly posted, ask which 2–3 points an adjacent-field graduate student would interrupt to clarify in a lab seminar.
 4. **Fact Firewall**: External search and prior knowledge serve **strictly** to spot comprehension obstacles and pick reading aids—never to substitute or override Source Layer claims, equations, or numbers. Any helpful non-PDF context or later convention goes strictly inside `.aside-note`.
@@ -59,7 +59,8 @@ Before drafting, classify every section into three weights so the reader immedia
 2. **Standard Content**: Explain clearly and concisely in plain prose.
 3. **Routine Setup / Configuration**: Compress into one clean table (or compact list) plus a 1-line `.aside-note` highlighting the few non-default details that actually matter.
 
-**The One-Place Rule (Zero Cross-Component Repetition)**:
+**The One-Place Rule (Deduplicate by Cognitive Job, Never by Topic)**:
+- **Never discard complementary aids on the same concept**: Anti-repetition forbids restating the same facts or performing the same explanatory job twice—it does **not** forbid pairing orthogonal aids on one hard concept (such as a formal definition, a concise static minimal walkthrough, and a dynamic interactive module), because each answers a fundamentally different reader question.
 - **Every key number or result has one primary home** (usually Hero + its source table/figure). Prose states the qualitative takeaway, comparison, or exception—never re-dictates table rows or repeats the same figure across summary, body, caption, and conclusion.
 - **Do not duplicate a clean table with a redundant chart** (and vice versa): only add a derived chart beside a source table when the table is too dense to scan visually and the chart reveals a curve, inflection, or trade-off the eye misses in cells.
 - **Do not duplicate `.fig-guide` inside `<figcaption>`**: when `.fig-guide` already unpacks an original figure item by item, `<figcaption>` carries only a 1-line source provenance note (e.g., `原文图 1（第 3 页）。` / `Figure 1 (p. 3).`).

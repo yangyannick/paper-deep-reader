@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cross-platform Headless Chrome / Chromium / Edge visual QA slicer & DOM geometric auditor (v2.2.0).
+"""Cross-platform Headless Chrome / Chromium / Edge visual QA slicer & DOM geometric auditor (v2.3.1).
 
 Checks automatically during the headless DOM pass (inspired by visual-explainer's look.mjs):
   1. Runtime JavaScript errors & unhandled promise rejections
@@ -10,7 +10,11 @@ Checks automatically during the headless DOM pass (inspired by visual-explainer'
      - Overlapping text labels (ink-box trimmed 22% top/bottom to avoid false positives)
      - Clipped text extending outside the SVG bounding box
      - Unreadably tiny rendered text (< 7.8px)
-  6. Scoped interactive .lab-box smoke test (exercises buttons/sliders/selects inside .lab-box for runtime errors)
+  6. Scoped interactive .lab-box smoke test + HTML DOM integrity audit after every state change:
+     - Unescaped angle-bracket tokens parsed as HTMLUnknownElement (e.g., <T>, <tag>)
+     - Blank visible <button> or non-corner <th> elements
+     - Clipped text inside fixed-width buttons/headers
+  7. Automatic stitched `lab_states.png` preview of non-default discrete modes (when present)
 
 Usage:
   python scripts/qa_browser_shots.py --html output/paper.html --out workdir/qa_shots --width 1440
@@ -25,7 +29,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageChops
 
 AUDIT_PROBE_JS = r"""
 <style data-pdr-qa-probe>body *{content-visibility:visible!important;}</style>
@@ -53,8 +57,11 @@ AUDIT_PROBE_JS = r"""
       svg_overlaps: [],
       svg_clipped: [],
       svg_tiny_text: [],
+      lab_dom_issues: [],
+      lab_dom_warns: [],
       lab_smoke_actions: 0,
-      lab_smoke_errors: []
+      lab_smoke_errors: [],
+      alt_rounds: []
     };
     if (report.overflow_px > 2) {
       var vw = window.innerWidth;
@@ -160,11 +167,90 @@ AUDIT_PROBE_JS = r"""
         }
       }
     }
+    var seenDomIssues = new Set(), seenDomWarns = new Set();
+    function auditLabDom(lab, labLabel, phaseTag) {
+      var unknownEl = typeof HTMLUnknownElement !== 'undefined' ? HTMLUnknownElement : null;
+      if (unknownEl) {
+        var allNodes = lab.querySelectorAll('*');
+        for (var ui = 0; ui < allNodes.length; ui++) {
+          var nd = allNodes[ui];
+          if (nd instanceof unknownEl) {
+            var ukey = labLabel + ':unk:' + nd.tagName;
+            if (!seenDomIssues.has(ukey) && report.lab_dom_issues.length < 8) {
+              seenDomIssues.add(ukey);
+              report.lab_dom_issues.push(labLabel + phaseTag + ': unknown HTML tag <' + nd.tagName.toLowerCase() + '> (unescaped angle brackets in innerHTML?)');
+            }
+          }
+        }
+      }
+      var controls = lab.querySelectorAll('button, th');
+      for (var ci = 0; ci < controls.length; ci++) {
+        var el = controls[ci];
+        if (el.hidden) continue;
+        var cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05) continue;
+        var r = el.getBoundingClientRect();
+        if (r.width < 4 || r.height < 4) continue;
+        var txt = (el.textContent || '').replace(/\u00a0/g, ' ').trim();
+        var hasMedia = !!el.querySelector('svg, img, canvas, input');
+        var hasAria = !!(el.getAttribute('aria-label') || '').trim();
+        var bef = (getComputedStyle(el, '::before').content || 'none').replace(/^["']|["']$/g, '').trim();
+        var aft = (getComputedStyle(el, '::after').content || 'none').replace(/^["']|["']$/g, '').trim();
+        var hasPseudo = (bef && bef !== 'none' && bef !== 'normal') || (aft && aft !== 'none' && aft !== 'normal');
+        if (!txt && !hasMedia && !hasAria && !hasPseudo) {
+          var tag = el.tagName.toLowerCase();
+          var isBlankCorner = (tag === 'th' && el.cellIndex === 0 && el.parentElement && el.parentElement.rowIndex === 0 && el.children.length === 0);
+          if (!isBlankCorner) {
+            var bkey = labLabel + ':blank:' + tag + ':' + (el.cellIndex || 0);
+            if (!seenDomIssues.has(bkey) && report.lab_dom_issues.length < 8) {
+              seenDomIssues.add(bkey);
+              report.lab_dom_issues.push(labLabel + phaseTag + ': blank visible <' + tag + '> (missing text or unescaped tag?)');
+            }
+          }
+        } else if (txt && (cs.overflowX === 'hidden' || cs.overflowX === 'clip') && el.scrollWidth > el.clientWidth + 6) {
+          var ckey = labLabel + ':clip:' + txt.slice(0, 18);
+          if (!seenDomWarns.has(ckey) && report.lab_dom_warns.length < 6) {
+            seenDomWarns.add(ckey);
+            report.lab_dom_warns.push(labLabel + phaseTag + ': clipped <' + el.tagName.toLowerCase() + '> text "' + txt.slice(0, 24) + '"');
+          }
+        }
+      }
+    }
+
     auditSvgs('');
     // Scoped interactive smoke test strictly inside .lab-box (never touches lightbox, copy/CSV, or nav jumps)
     var skipBtnRe = /copy|clipboard|download|export|print|复制|导出|下载/i;
+    var skipModeRe = /copy|clipboard|download|export|print|reset|clear|play|pause|replay|step|prev|next|复制|导出|下载|重置|清空|播放|暂停|上一步|下一步/i;
     var preSmokeErrs = errs.length;
     var labs = document.querySelectorAll('.lab-box');
+    var round1 = [], round2 = [];
+    for (var pl = 0; pl < labs.length; pl++) {
+      var plab = labs[pl];
+      var plabel = (plab.id || ('lab#' + (pl + 1)));
+      auditLabDom(plab, plabel, '');
+      // Plan up to 2 non-default discrete mode previews per .lab-box (from .lab-seg / tablist groups)
+      var allLabBtns = Array.from(plab.querySelectorAll('button'));
+      var segGroups = Array.from(plab.querySelectorAll('.lab-seg, [role="tablist"]'));
+      var picked = [];
+      for (var gi = 0; gi < segGroups.length && picked.length < 2; gi++) {
+        var gBtns = Array.from(segGroups[gi].querySelectorAll('button:not([disabled]), [role="tab"]:not([disabled])'));
+        if (gBtns.length < 2) continue;
+        for (var gb = 0; gb < gBtns.length && picked.length < 2; gb++) {
+          var cand = gBtns[gb];
+          var isDef = cand.classList.contains('is-active') || cand.classList.contains('active') || cand.getAttribute('aria-selected') === 'true' || cand.getAttribute('aria-pressed') === 'true';
+          if (isDef) continue;
+          var ctxt = (cand.textContent || '').replace(/\s+/g, ' ').trim();
+          if (!ctxt || skipModeRe.test(ctxt)) continue;
+          var bIdx = allLabBtns.indexOf(cand);
+          if (bIdx >= 0) picked.push({ labIdx: pl, labId: plabel, btnIdx: bIdx, label: ctxt.slice(0, 36) });
+        }
+      }
+      if (picked.length >= 1) round1.push(picked[0]);
+      if (picked.length >= 2) round2.push(picked[1]);
+    }
+    if (round1.length) report.alt_rounds.push(round1);
+    if (round2.length) report.alt_rounds.push(round2);
+
     var exercised = 0;
     for (var li = 0; li < labs.length && exercised < 48; li++) {
       var lab = labs[li];
@@ -174,7 +260,13 @@ AUDIT_PROBE_JS = r"""
         var btn = btns[bi];
         var btxt = ((btn.textContent || '') + ' ' + (btn.getAttribute('aria-label') || '')).trim();
         if (skipBtnRe.test(btxt)) continue;
-        try { btn.click(); exercised++; }
+        try {
+          btn.click();
+          exercised++;
+          var tagStr = ' [after "' + (btxt.slice(0, 18) || ('btn#' + bi)) + '"]';
+          auditLabDom(lab, labLabel, tagStr);
+          if (btn.closest('.lab-seg, [role="tablist"]')) auditSvgs(tagStr);
+        }
         catch (ex) { report.lab_smoke_errors.push(labLabel + ' button("' + btxt.slice(0, 24) + '"): ' + String(ex)); }
       }
       var sliders = lab.querySelectorAll('input[type="range"]:not([disabled])');
@@ -188,6 +280,7 @@ AUDIT_PROBE_JS = r"""
           sl.dispatchEvent(new Event('input', { bubbles: true }));
           sl.dispatchEvent(new Event('change', { bubbles: true }));
           exercised++;
+          auditLabDom(lab, labLabel, ' [after slider]');
         } catch (ex) {
           report.lab_smoke_errors.push(labLabel + ' range(' + (sl.id || ri) + '): ' + String(ex));
         }
@@ -200,6 +293,7 @@ AUDIT_PROBE_JS = r"""
             sel.selectedIndex = (sel.selectedIndex + 1) % sel.options.length;
             sel.dispatchEvent(new Event('change', { bubbles: true }));
             exercised++;
+            auditLabDom(lab, labLabel, ' [after select]');
           } catch (ex) {
             report.lab_smoke_errors.push(labLabel + ' select(' + (sel.id || si) + '): ' + String(ex));
           }
@@ -221,6 +315,60 @@ AUDIT_PROBE_JS = r"""
     }, 60);
   }
   window.addEventListener('load', function() { setTimeout(runAudit, 180); });
+})();
+</script>
+"""
+
+
+ALT_STATE_SHOT_TEMPLATE = r"""
+<style data-pdr-alt-css>
+*,*::before,*::after{transition:none!important;animation:none!important;}
+body *{content-visibility:visible!important;}
+html.pdr-alt-mode .masthead,html.pdr-alt-mode .sidebar,html.pdr-alt-mode .margin-rail,html.pdr-alt-mode #scroll-progress{display:none!important;}
+html.pdr-alt-mode .page-shell{display:block!important;max-width:860px!important;margin:0 auto!important;padding:16px 20px!important;}
+html.pdr-alt-mode .article-main{max-width:820px!important;margin:0 auto!important;}
+html.pdr-alt-mode section{margin-top:0!important;}
+.pdr-alt-tag{margin:-0.35rem 0 0.65rem;padding:0.24rem 0.6rem;border-radius:6px;background:var(--teal-soft);border:1px solid var(--teal-border);color:var(--teal-deep);font-family:var(--font-mono);font-size:0.74rem;font-weight:700;}
+</style>
+<script data-pdr-alt-js>
+(function() {
+  var targets = __ALT_TARGETS__;
+  window.addEventListener('load', function() {
+    setTimeout(function() {
+      var labs = document.querySelectorAll('.lab-box');
+      var kept = [];
+      for (var i = 0; i < targets.length; i++) {
+        var t = targets[i];
+        var lab = labs[t.labIdx];
+        if (!lab) continue;
+        var btn = lab.querySelectorAll('button')[t.btnIdx];
+        if (btn) { try { btn.click(); } catch (e) {} }
+        var tag = document.createElement('div');
+        tag.className = 'pdr-alt-tag';
+        tag.textContent = t.labId + ' \u2192 ' + t.label;
+        lab.insertBefore(tag, lab.firstChild);
+        kept.push(lab);
+      }
+      if (!kept.length) return;
+      document.documentElement.classList.add('pdr-alt-mode');
+      var keepSet = new Set();
+      kept.forEach(function(el) {
+        var p = el;
+        while (p && p !== document.body) {
+          keepSet.add(p);
+          p = p.parentElement;
+        }
+      });
+      keepSet.forEach(function(p) {
+        if (!p.parentElement) return;
+        Array.from(p.parentElement.children).forEach(function(ch) {
+          if (!keepSet.has(ch) && ch.tagName !== 'SCRIPT' && ch.tagName !== 'STYLE') {
+            ch.style.setProperty('display', 'none', 'important');
+          }
+        });
+      });
+    }, 180);
+  });
 })();
 </script>
 """
@@ -263,6 +411,7 @@ def main() -> None:
     ap.add_argument("--wait-ms", type=int, default=8000, help="CDN KaTeX warmup budget in ms (default: 8000).")
     ap.add_argument("--skip-katex-check", action="store_true", help="Skip KaTeX CDN render check.")
     ap.add_argument("--skip-audit", action="store_true", help="Skip headless DOM geometric & JS runtime audit.")
+    ap.add_argument("--skip-lab-states", action="store_true", help="Skip stitched lab_states.png preview of non-default modes.")
     args = ap.parse_args()
 
     html_arg = args.html_opt or args.html_pos
@@ -284,6 +433,8 @@ def main() -> None:
     profile_dir = out_dir / "_chrome_profile"
     profile_dir.mkdir(parents=True, exist_ok=True)
     probe_html = out_dir / "_qa_probe.html"
+    alt_html = out_dir / "_qa_alt_state.html"
+    alt_tmp_pngs: list[Path] = []
     base_flags = [
         browser,
         "--headless=new",
@@ -308,9 +459,11 @@ def main() -> None:
 
         katex_note = ""
         smoke_note = ""
+        states_note = ""
         audit_issues: list[str] = []
         audit_warns: list[str] = []
         detected_height = 0
+        alt_rounds: list[list[dict]] = []
 
         # 1. Automated DOM Geometric & Runtime Audit (also warms CDN KaTeX cache before screenshot!)
         if not args.skip_audit:
@@ -365,6 +518,11 @@ def main() -> None:
                         audit_warns.append(f"SVG tiny label (<7.8px): {tn}")
                     for se in rep.get("lab_smoke_errors", []):
                         audit_issues.append(f"Lab smoke error: {se}")
+                    for di in rep.get("lab_dom_issues", []):
+                        audit_issues.append(f"Lab DOM defect: {di}")
+                    for dw in rep.get("lab_dom_warns", []):
+                        audit_warns.append(f"Lab DOM warn: {dw}")
+                    alt_rounds = rep.get("alt_rounds") or []
                     lab_acts = int(rep.get("lab_smoke_actions") or 0)
                     if lab_acts > 0:
                         smoke_note = f" | lab_smoke={lab_acts}"
@@ -417,13 +575,75 @@ def main() -> None:
             crop.save(out_p)
             saved += 1
 
+        # 3. Capture stitched lab_states.png preview for non-default discrete interactive modes
+        if alt_rounds and not args.skip_audit and not args.skip_lab_states:
+            base_href = html_path.parent.as_uri().rstrip("/") + "/"
+            round_crops: list[Image.Image] = []
+            for r_idx, targets in enumerate(alt_rounds, start=1):
+                alt_payload = json.dumps(targets, ensure_ascii=False).replace("</", "<\\/")
+                alt_inject = (
+                    f'<base href="{html_lib.escape(base_href, quote=True)}">'
+                    + ALT_STATE_SHOT_TEMPLATE.replace("__ALT_TARGETS__", alt_payload)
+                )
+                if re.search(r"<head\b[^>]*>", src_txt, flags=re.I):
+                    alt_doc = re.sub(
+                        r"(<head\b[^>]*>)",
+                        lambda m: m.group(1) + alt_inject,
+                        src_txt,
+                        count=1,
+                        flags=re.I,
+                    )
+                else:
+                    alt_doc = alt_inject + src_txt
+                alt_html.write_text(alt_doc, encoding="utf-8")
+                tmp_png = out_dir / f"_lab_alt_{r_idx}.png"
+                alt_tmp_pngs.append(tmp_png)
+                alt_h = min(max(len(targets) * 950 + 300, 1400), 4200)
+                alt_cmd = [
+                    *base_flags,
+                    f"--virtual-time-budget={min(shot_budget, 2200)}",
+                    "--hide-scrollbars",
+                    f"--window-size={args.width},{alt_h}",
+                    f"--screenshot={tmp_png}",
+                    alt_html.as_uri(),
+                ]
+                alt_res = subprocess.run(alt_cmd, capture_output=True, text=True, timeout=45)
+                if alt_res.returncode == 0 and tmp_png.exists():
+                    with Image.open(tmp_png) as aimg:
+                        rgb = aimg.convert("RGB")
+                        bg_color = rgb.getpixel((4, 4))
+                        bg = Image.new("RGB", rgb.size, bg_color)
+                        bbox = ImageChops.difference(rgb, bg).getbbox()
+                        if bbox:
+                            pad = 22
+                            x0 = max(0, bbox[0] - pad)
+                            y0 = max(0, bbox[1] - pad)
+                            x1 = min(rgb.width, bbox[2] + pad)
+                            y1 = min(rgb.height, bbox[3] + pad)
+                            round_crops.append(rgb.crop((x0, y0, x1, y1)).copy())
+
+            if round_crops:
+                max_w = max(im.width for im in round_crops)
+                gap = 16
+                total_h = sum(im.height for im in round_crops) + gap * (len(round_crops) - 1)
+                bg_rgb = round_crops[0].getpixel((2, 2))
+                stitched = Image.new("RGB", (max_w, total_h), bg_rgb)
+                cy = 0
+                for im in round_crops:
+                    stitched.paste(im, ((max_w - im.width) // 2, cy))
+                    cy += im.height + gap
+                states_path = out_dir / "lab_states.png"
+                stitched.save(states_path)
+                n_states = sum(len(r) for r in alt_rounds)
+                states_note = f" | lab_states={n_states}(lab_states.png)"
+
         audit_tag = (
             f" | audit=PASS"
             if (not args.skip_audit and not audit_issues)
             else (f" | audit={len(audit_issues)} issue(s)" if not args.skip_audit else "")
         )
         print(
-            f"QA_BROWSER_OK | browser={os.path.basename(browser)} | height={h}px | slices={saved}{katex_note}{smoke_note}{audit_tag} -> {out_dir}"
+            f"QA_BROWSER_OK | browser={os.path.basename(browser)} | height={h}px | slices={saved}{katex_note}{smoke_note}{states_note}{audit_tag} -> {out_dir}"
         )
         for wmsg in audit_warns:
             print(f"  WARN: {wmsg}")
@@ -431,6 +651,9 @@ def main() -> None:
             print(f"  ISSUE: {imsg}")
     finally:
         probe_html.unlink(missing_ok=True)
+        alt_html.unlink(missing_ok=True)
+        for tp in alt_tmp_pngs:
+            tp.unlink(missing_ok=True)
         for _ in range(4):
             shutil.rmtree(profile_dir, ignore_errors=True)
             if not profile_dir.exists():

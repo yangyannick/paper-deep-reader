@@ -7,7 +7,7 @@ description: >-
   for an interactive HTML paper deep-reading page; do not auto-trigger for quick Q&A or summaries.
 license: MIT
 metadata:
-  version: "2.3.0"
+  version: "2.3.1"
 ---
 
 # Paper Deep Reader (`paper-deep-reader`)
@@ -48,7 +48,7 @@ Store all intermediate files (extracted text, page PNGs, `reading_plan.md`, widg
 2. Visually inspect page PNGs in **one parallel `read_file` batch** (or 2 batches for long papers) to verify equations, symbols, table values, footnotes, and figures—never read PNGs one by one. For standard papers (≤20 pages), inspect all non-bibliography pages; for long papers (>20 pages), inspect all PNGs containing equations, figures, or tables while reading pure-text routine pages via `pdf_text.txt` (always skip 100% pure bibliography PNGs).
 3. **When the paper contains numeric tables, arithmetic derivations, or quantitative walkthroughs**, run one upfront Python grounding script to cross-check arithmetic and compute exact walkthrough values (skip cleanly on pure-prose or pure-theory papers); crop original figures (`extract_pdf.py --crop PAGE:x0,y0,x1,y1:name.png`, `240 DPI`) using `caption_bbox` + `raster_images` hints plus visual inspection of page PNGs (always verify cropped PNGs visually).
 4. **Three-Tier Obstacle Diagnosis & Compact `reading_plan.md`** (rubric & template in `references/academic-writing-guide.md` §1 & §5):
-   - **Tier 1 (Source structural diagnosis — always)**: Identify the paper's core proposed mechanism/structure, counter-intuitive design choices, and static-expression bottlenecks, matching each to its **best-fit aid** (concrete walkthrough, step diagram, or interactive widget—never force interactivity where static walkthroughs are clearer).
+   - **Tier 1 (Source structural diagnosis — always)**: Identify the paper's core proposed mechanism/structure, counter-intuitive design choices, and static-expression bottlenecks, matching each to its **best-fit aid(s)** (a concise static walkthrough and a dynamic interactive module serve distinct cognitive jobs and may complement each other on the same core concept; never force interactivity where a static walkthrough is clearer).
    - **Tier 2 (Optional public web calibration — open-ended queries only)**: Only when the paper carries a public identifier (arXiv ID, DOI, or published venue) and web search is available, run at most 1–2 concise open-ended queries (`<paper title>` + generic pain-point words such as `confusing / intuition / walkthrough / OpenReview`, snippets only)—**never pre-seed specific sub-mechanism or equation names into the query**, and never query private or unpublished titles.
    - **Tier 3 (Local mentor fallback)**: When offline or unindexed, ask which 2–3 points an adjacent-field graduate student would pause on in a group meeting.
    - **Fact Firewall**: External and prior knowledge discovers *what is hard and what aid to build*—never overrides Source Layer facts; non-PDF context belongs strictly inside `.aside-note`.
@@ -82,9 +82,9 @@ Read `references/diagram-and-layout-guide.md` and `references/plotting-guide.md`
    python scripts/qa_static.py <output/paper.html> --inventory <workdir>/source_inventory.json
    python scripts/qa_browser_shots.py --html <output/paper.html> --out <workdir>/qa_shots
    ```
-   - Fix every `FAIL` and geometric/runtime audit issue (`qa_browser_shots.py` measures true unclipped page height, checks runtime errors, overflow, broken images, KaTeX errors, `.diag-svg` and `.lab-box` SVG text collisions/clipping before and after a scoped `.lab-box` smoke test, and auto-slices full page height into `2500px` PNGs).
+   - Fix every `FAIL` and geometric/runtime audit issue (`qa_browser_shots.py` measures true unclipped page height, checks runtime errors, overflow, broken images, KaTeX errors, `.diag-svg` and `.lab-box` SVG geometry plus HTML DOM integrity—such as unescaped unknown tags or empty buttons/headers—across interactive smoke clicks, slices full page height into `2500px` PNGs, and emits `lab_states.png` whenever `.lab-box` widgets have non-default discrete modes).
    - **Resolve every source-coverage `WARN`**: either add the missing source figure/table with `data-src` or verify in `source_inventory.json` that the flagged token was a heuristic false positive.
-   - Inspect all QA slices in **one parallel `read_file` batch**; fix any hard defect (broken render, overlap, clipped text, JS error) until clean, and cap purely cosmetic polish at 1 pass.
+   - Inspect all QA slices (plus `lab_states.png` if generated) in **one parallel `read_file` batch**; fix any hard defect (broken render, overlap, clipped text, JS error, unclear state switch) until clean, and cap purely cosmetic polish at 1 pass.
 2. **Delivery & Fast Hot-Update Protocol**:
    - **Initial run**: Deliver standalone HTML only; never overwrite an earlier unrelated file, and never export PDF unless explicitly requested.
    - **Follow-up targeted edits**: When the user asks to redesign, fix, or add a specific widget or section on the current deliverable, edit **only** the affected `widget_N.*` or local `body.html` block, re-assemble in place, and re-run Stage 4 QA—never re-run Stage 1–3 from scratch.
