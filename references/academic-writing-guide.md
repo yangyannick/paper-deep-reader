@@ -1,4 +1,4 @@
-# Academic Writing & Content Architecture Guide (v2.3.1)
+# Academic Writing & Content Architecture Guide (v2.4.0)
 
 Single source of truth for **content architecture, Source vs. Mentor layer separation, difficulty-weighted pacing, anti-repetition, and cross-language academic prose** in `paper-deep-reader`.
 
@@ -10,7 +10,7 @@ Every page must **(1) fully replace reading the source PDF** and **(2) be genuin
 - **Mentor & Reading-Aid Layer (warm-ochre `.aside-note` + `.aside-tag`, walkthroughs, visuals, interactive widgets — clarity)**: Explains *why* a design/step exists, flags what matters vs. what can be skimmed quickly, and builds intuition where static text creates friction. Never blur mentor opinions into the Source Layer, and never repeat what the Source Layer already makes obvious.
 
 ### Three-Part Page Flow (No Fixed Boilerplate)
-1. **Entry**: Optional Hero Highlights (`.kpi-grid`, 0–4 picks when warranted, direct child of `.hero-card`) → Structured Core Abstract (`.exec-summary`) → Symbol Table drawer (`<table data-sym-table>`, when notation warrants). Add a Whole-Paper Panorama **only** when the paper's structure is genuinely non-linear.
+1. **Entry**: Optional Hero Highlights (`.kpi-grid`, 0–4 picks when warranted, direct child of `.hero-card`) → Structured Core Abstract (`.exec-summary`) → **Collapsed** Symbol Table drawer (`<details class="deep-dive">` wrapping `<table data-sym-table>`, when notation warrants; never dump a long unfolded symbol table onto the opening screen). Add a Whole-Paper Panorama **only** when the paper's structure is genuinely non-linear.
 2. **Body**: Follows the paper's own logical spine, weighting length and visual aids strictly by **comprehension difficulty**, not original page count.
 3. **Closing**: Author conclusion (concise, no repetition) → Evidence-grounded Limitations & Scope Boundaries → Optional Extensions/Implications (only when warranted or requested) → `.sources-box`.
 
@@ -25,20 +25,20 @@ Write `<workdir>/reading_plan.md` once right after page inspection and upfront n
 - Section Weighting: Core Obstacles (<§...>) | Standard (<§...>) | Routine/Fold (<§...>)
 - Coverage Map:
   | Source Item | Target Section / Drawer | Form |
-  | §2.1 / Eq. (1) | 02 Core Mechanism | .eq-box + walkthrough |
+  | §2.1 / Eq. (1) | 02 Core Mechanism | .eq-box + collapsed walkthrough |
   | Fig. 1 | 02 Core Mechanism | High-DPI crop + .fig-guide |
   | Table 2 | 04 Results | Interactive table |
   | Appendix Fig. S1–S2 | 05 Appendix | Crops in deep-dive |
 - Obstacle -> Aid Diagnosis (Three-Tier: Source / Optional Public Web / Local):
   | Comprehension Obstacle | Source § | Best-Fit Aid(s) (walkthrough / diagram / interactive / aside) | Signal |
-  | <Paper's core proposed mechanism> | §... | <orthogonal best-fit aid(s) — e.g., static walkthrough + interactive when both unlock distinct intuition> | Source |
+  | <Paper's core proposed mechanism> | §... | <orthogonal role(s) — e.g., collapsed walkthrough + gated interactive when each adds distinct value> | Source |
   | <Counter-intuitive design or community pain point> | §... | <best-fit form(s)> | Public Web / Local |
 ```
 
 **Three-Tier Obstacle Diagnosis & Fact Firewall**:
-1. **Tier 1 · Source structural diagnosis (every paper)**: Examine (a) the paper's **core proposed mechanism/structure** (can a reader trace inputs → internal transformation → outputs from static text alone?), (b) **counter-intuitive design choices**, and (c) **multi-dimensional or multi-step static bottlenecks**. Assign each obstacle its **best-fit reading aid(s)**—recognizing that a **concrete minimal walkthrough** (tracing one clean, mentally verifiable instance linearly from premise/input to conclusion/output) and a **dynamic interactive module** (manipulating variables or conditions to witness causal behavior or regime shifts) serve **distinct cognitive jobs** and may complement each other on the same hard concept (do *not* drop a helpful static walkthrough merely because an interactive module covers the same topic, and do *not* force interactivity onto formal proofs or prose where a static walkthrough is clearer).
-2. **Tier 2 · Optional public web calibration (open-ended queries only)**: **Only** when the source carries a public identifier (arXiv ID, DOI, or published venue) and web search is available, run at most 1–2 concise queries (snippets only) to check where human readers actually get stuck. Use **open-ended queries** containing only the paper title plus generic pain-point terms (e.g., `confusing`, `intuition`, `walkthrough`, `OpenReview`)—**never pre-seed specific sub-mechanism or equation names into the query**, which induces confirmation bias; never query private or unpublished manuscript titles.
-3. **Tier 3 · Local domain-mentor fallback**: When offline, unindexed, or newly posted, ask which 2–3 points an adjacent-field graduate student would interrupt to clarify in a lab seminar.
+1. **Tier 1 · Source structural diagnosis (every paper)**: Examine (a) the paper's **core proposed mechanism/structure**, (b) **counter-intuitive design choices**, and (c) **multi-dimensional or multi-step static bottlenecks**. Map each obstacle to the orthogonal reading-aid role(s) in §5 (Static Clarity, Collapsible Concrete Minimal Walkthrough, and strictly gated Dynamic Interactive Modules).
+2. **Tier 2 · Optional public web calibration (open-ended queries only)**: **Only** when the source carries a public identifier (arXiv ID, DOI, or published venue) and web search is available, run at most 1–2 concise queries (snippets only) to check where human readers actually get stuck. Use **open-ended queries** containing only the paper title plus generic pain-point terms (e.g., `confusing`, `intuition`, `walkthrough`, `explained`)—**never pre-seed specific sub-mechanism or equation names into the query**, which induces confirmation bias; never query private or unpublished manuscript titles.
+3. **Tier 3 · Local domain-mentor fallback**: When offline, unindexed, or newly posted, ask which points an adjacent-field graduate student would interrupt to clarify in a lab seminar.
 4. **Fact Firewall**: External search and prior knowledge serve **strictly** to spot comprehension obstacles and pick reading aids—never to substitute or override Source Layer claims, equations, or numbers. Any helpful non-PDF context or later convention goes strictly inside `.aside-note`.
 
 ---
@@ -72,7 +72,9 @@ Before drafting, classify every section into three weights so the reader immedia
 
 - **Headings**: Follow the paper's arc in plain, direct language (questions or clear topic phrases); tag corresponding source sections with `<span class="src-sec">§3</span>` inside `<h2>` / `<h3>`.
 - **Claims & Background**: Translate definitions, hypotheses, theorems, and central claims faithfully with exact qualifiers intact. Background prose may be tightened without dropping citations or claims; avoid adding duplicate summary tables if a source table later covers the same comparison.
-- **Equations (`.eq-box` & Math Typography)**: Include all numbered source equations preserving exact numbers (`式 (N)` / `Eq. (N)`). Extracted unnumbered prose relations receive descriptive semantic labels—never fake equation numbers. Cross-link naturally via `<a class="xref">`. Add a concise `.eq-note` **only** when local variables or non-obvious structural roles need unpacking; never repeat it in the adjacent paragraph. Reserve inline math (`$...$`) strictly for brief single-line symbols, short expressions, or compact inline relations that sit comfortably within normal line height; promote any complex, multi-row, tall, or multi-step equation to display math (`$$...$$`)—in body prose, `.eq-box`, and `.aside-note` alike—so formulas never break awkwardly mid-equation or crowd adjacent lines.
+- **Equations (`.eq-box`, Zero Undefined Symbols & Math Typography)**: Include all numbered source equations preserving exact numbers (`式 (N)` / `Eq. (N)`). Extracted unnumbered prose relations receive descriptive semantic labels—never fake equation numbers. Cross-link naturally via `<a class="xref">`.
+  - **Zero Undefined Symbols**: A monograph meant to be clearer than the source PDF must never inherit a terse paper's unspoken specialist shorthand. Whenever a core equation introduces a physical, mathematical, or domain symbol not already defined in earlier prose or `<table data-sym-table>`, unpack its meaning concisely in `.eq-note` or the immediately adjacent sentence (excluding pure dummy indices such as summation counters); use `.eq-note` to explain non-obvious structural roles without repeating it in the adjacent paragraph.
+  - **Display vs. Inline Math**: Reserve inline math (`$...$`) strictly for brief single-line symbols, short expressions, or compact inline relations that sit comfortably within normal line height; promote any complex, multi-row, tall, or multi-step equation to display math (`$$...$$`)—in body prose, `.eq-box`, and `.aside-note` alike—so formulas never break awkwardly mid-equation or crowd adjacent lines.
 - **Tables (`.table-wrap`)**: Preserve all source tables inline where discussed (`<table data-interactive>` when ≥5 comparable rows); fold 30+ row listings into `<details class="deep-dive">`.
 - **Figures**: Account for every source figure visibly (zero silent omissions); see `references/diagram-and-layout-guide.md` §2 for forms and mandatory `data-src` tagging.
 - **Appendices & Footnotes**: Cover appendices (collapsible in `deep-dive`). Fold substantive footnotes inline beside the claim they justify (e.g., an inline derivation, exclusion criterion, or measurement caveat).
@@ -80,22 +82,20 @@ Before drafting, classify every section into three weights so the reader immedia
 
 ---
 
-## 5. Universal Obstacle → Reading-Aid Playbook
+## 5. Three Orthogonal Reading-Aid Roles (Add Only Where a Barrier Exists)
 
-Add a reading aid **only** when a concrete comprehension obstacle exists:
+Every reading aid belongs to one of **three distinct cognitive roles**. Because these roles answer different reader questions, orthogonal roles may complement one another on the same hard concept—never discard one role merely because another touches the same topic, and never pad any role where no comprehension barrier exists:
 
-| Universal Cognitive Obstacle | Reading Aid | Trigger |
-|---|---|---|
-| Non-linear multi-branch or dependency structure lacking an overview | Clickable panorama (`.diag-svg` with `data-jump`) | **On-demand** *(skip linear papers)* |
-| Cross-section notation memory load | `<table data-sym-table>` filtered by **recall value** *(recurring core quantities, non-self-evident notation, easily confused symbols; exclude self-evident words and local dummy indices)* | **When present** |
-| Abstract mechanism, formula, model, or argument | **Concrete Walkthrough**: trace one concrete minimal instance (numerical trace, representative sample/case, special case, or counterexample) from premise/input to conclusion/output (optionally `.fig-steps` + `.step-vals`) | **When present** |
-| Original figure with unfamiliar labels, multi-layer structure, or non-verbal visual cues | High-DPI crop + flow-ordered `.fig-guide` (side-by-side `.fig-split` for portrait, stacked for landscape) | **When present** |
-| Data-backed chart obscured by poor scaling or crowding | Morandi Matplotlib vector redraw (preserve original number & `data-src`) | **When present** |
-| Core mechanism where hands-on manipulation makes internal rules/behavior visible | Concept-First bespoke interactive module (`.lab-box` + modular `widget_N.*` + `--extra-js`, zero fixed shell mold) | **On-demand** *(zero count quota; cognitive orthogonality; never repackaged restatement)* |
-| Unfamiliar domain prerequisite | 3–6 line primer inside `<details class="deep-dive">` | **On-demand** |
-| Contrasting regimes or extreme cases | Compact `.sm-grid` (2–3 col), `.sm-grid.is-vertical`, or comparison table | **On-demand** |
-| Lengthy proof, raw table, or extended appendix | `<details class="deep-dive">` | **On-demand** |
-| Key intuition, pacing cue, or local methodological caveat | Concise `.aside-note` with `<span class="aside-tag">` | **On-demand** |
+1. **Role 1 · Static Clarity (*What & Structure*)**:
+   - **Collapsed Symbol Drawer** *(when cross-section notation warrants)*: `<details class="deep-dive">` wrapping `<table data-sym-table>` filtered by recall value (recurring core quantities, non-self-evident notation, easily confused symbols; exclude self-evident words and dummy indices). Kept collapsed at Entry since the top-bar `Σ` sheet and formula hover quick-cards make every entry reachable anywhere on the page.
+   - **Spatial & Empirical Visuals**: High-DPI original crops + flow-ordered `.fig-guide` for fidelity-dependent figures; Morandi Matplotlib vector redraws for obscured data charts; `.diag-svg` explainers or clickable panoramas *(only on genuinely non-linear papers lacking an overview)*; `.sm-grid` / comparison tables for contrasting regimes; concise `.aside-note` intuition; collapsed `<details class="deep-dive">` for domain prerequisite primers (3–6 lines), lengthy proofs, raw tables, or extended appendices.
+
+2. **Role 2 · Concrete Minimal Walkthrough (*How It Works Once* — Collapsible First-Class Aid)**:
+   - Whenever the paper's core contribution relies on an abstract formula, algorithm, protocol, or multi-step derivation chain, provide a **self-contained, step-by-step minimal walkthrough** inside a **collapsed `<details class="deep-dive">`** drawer (keeps main prose scannable while letting any reader expand and verify every step in ~30 seconds).
+   - **Hard standard**: Show an **explicit minimal input or premise → explicit intermediate values/states/substitutions → final output or conclusion** that a reader can trace and check mentally (e.g., tiny clean numbers for computational/algorithmic mechanisms, explicit step-by-step substitution/scaling trace for theoretical derivations, or a minimal representative case/counterexample). Never pass off a one-sentence prose summary as a walkthrough, and never drop it simply because an interactive module covers the same concept.
+
+3. **Role 3 · Dynamic Interactive Module (*Irreplaceable Interactive Gain* — Strictly Gated)**:
+   - Build bespoke `.lab-box` modules **only** when direct manipulation delivers genuine comprehension value that static prose, static visuals, and a collapsible walkthrough cannot convey on their own—and strictly passes all **Three Hard Gates** in `references/diagram-and-layout-guide.md` §5 (**Grounded & Verifiable**, **Irreplaceable Interactive Gain**, **Demand-Driven & Self-Contained** with zero count quota and zero artificial cap).
 
 ---
 

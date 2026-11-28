@@ -1,4 +1,4 @@
-# Publication-Grade Matplotlib Plotting Guide (v2.2.0)
+# Publication-Grade Matplotlib Plotting Guide (v2.4.0)
 
 Every quantitative chart in `paper-deep-reader` is a **visual argument**, not a mechanical copy of a raw plot or a duplicate of a clean small table. **Skip Matplotlib entirely on pure-theory, proof-based, or qualitative papers with no quantitative empirical tables/curves.** When quantitative plots are warranted, state the one-sentence empirical claim the figure defends, pick the visual encoding that exposes that relationship cleanly, and align styling with `assets/morandi-academic.mplstyle`.
 
@@ -41,9 +41,9 @@ plt.style.use(str(STYLE))
 
 Keep **one unified condition-to-color+marker identity across the entire page**:
 - Primary focus / proposed condition (visually dominant): `#265867` (Scholarly Teal, solid line / filled circle)
-- Key contrasting condition / negative shift / risk: `#C85A3F` (Muted Terracotta, diamond / dashed)
-- Positive effect / verified improvement: `#2A7A68` (Muted Sage, triangle / accent bar)
-- Secondary highlight / threshold / outlier: `#A66E38` (Warm Ochre)
+- Key contrasting condition / negative shift / risk: `#B54B32` (Muted Terracotta, diamond / dashed)
+- Positive effect / verified improvement: `#246E5E` (Muted Sage, triangle / accent bar)
+- Secondary highlight / threshold / outlier: `#925E2C` (Warm Ochre)
 - Neutral references / controls (visually subordinate): `#9BA8B4` (Cool Slate, hollow square) and `#C9BEB4` (Warm Stone)
 - Hairlines & subtle grids: `#D2CBC0` spines, `#ECE8E0` gridlines, `#FFFFFF` plot background
 

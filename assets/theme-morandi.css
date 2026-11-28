@@ -1589,6 +1589,8 @@ html[data-theme="dark"] .fig-frame img {
   cursor: pointer;
 }
 .lab-btn:hover { border-color: var(--teal); color: var(--teal-deep); background: var(--teal-soft); }
+.lab-btn.is-active { background: var(--btn-solid); border-color: var(--btn-solid); color: #FFFFFF; }
+.lab-btn.is-active:hover { background: var(--btn-solid-hover); border-color: var(--btn-solid-hover); color: #FFFFFF; }
 .lab-sliders {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -1606,29 +1608,6 @@ html[data-theme="dark"] .fig-frame img {
 .lab-slider-item input[type="range"] { width: 100%; accent-color: var(--teal); cursor: pointer; }
 .lab-svg-wrap { width: 100%; overflow-x: auto; }
 .lab-svg-wrap svg { display: block; max-width: 100%; height: auto; margin-inline: auto; }
-/* Compact backward-compatible readout strip (prefer canvas-integrated readouts on new widgets) */
-.lab-readout {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-  gap: 0.45rem;
-  margin-top: 0.65rem;
-}
-.lab-metric {
-  padding: 0.42rem 0.62rem;
-  border-radius: 7px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: 0.12rem;
-}
-.lab-m-k { font-size: 0.72rem; color: var(--muted); }
-.lab-m-v { font-size: 0.9rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
-.lab-v-teal { color: var(--teal); }
-.lab-v-terra { color: var(--terra); }
-.lab-v-sage { color: var(--sage); }
-.lab-v-ochre { color: var(--ochre); }
-.lab-m-sub { font-size: 0.72rem; color: var(--muted); line-height: 1.4; }
 .lab-caption {
   font-size: 0.77rem;
   color: var(--muted);
