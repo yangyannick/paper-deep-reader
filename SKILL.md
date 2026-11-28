@@ -7,7 +7,7 @@ description: >-
   for an interactive HTML paper deep-reading page; do not auto-trigger for quick Q&A or summaries.
 license: MIT
 metadata:
-  version: "2.4.0"
+  version: "2.5.0"
 ---
 
 # Paper Deep Reader (`paper-deep-reader`)
@@ -67,7 +67,7 @@ Read `references/academic-writing-guide.md` before drafting `body.html`, and `re
 Read `references/diagram-and-layout-guide.md` and `references/plotting-guide.md` before generating visuals.
 - **When quantitative plots are warranted** (skip Matplotlib entirely on pure-theory or non-quantitative papers), generate all Matplotlib vector SVGs + preview PNGs in **one consolidated plotting script**, inspect all preview PNGs in **one parallel `read_file` batch**, fix any hard defects (clipping, overlaps, glyph issues) until clean, and cap purely cosmetic tweaks at 1 pass.
 - Account for every source figure visibly (redraw data-backed charts when clearer; high-DPI crop fidelity-dependent visuals and add `.fig-guide` whenever unfamiliar labels, multi-layer structure, or non-verbal visual encodings need unpacking).
-- Reuse `assets/widgets.js` for all built-in infrastructure (collapsible sidebar, Lightbox, interactive tables, KaTeX symbol cards & rail-aligned symbol sheet, highlights/marginalia, `.fig-steps` steppers, `data-set-view`) and `assets/theme-morandi.css` `.lab-*` primitives for bespoke interactive widgets.
+- Reuse `assets/widgets.js` for all built-in infrastructure (collapsible sidebar, Lightbox with optional `.fig-guide` drawer, right-rail floating `.fig-guide` panels, interactive tables, toggleable KaTeX symbol hover cards & rail-aligned symbol sheet, uniform prose+KaTeX highlights/marginalia, `.fig-steps` steppers, `data-set-view`) and `assets/theme-morandi.css` `.lab-*` primitives for bespoke interactive widgets.
 - Assemble the single-file HTML via `scripts/assemble_html.py` using `@@TOKEN@@` placeholders (repeatable `--frag`, `--svg`, `--img`, `--extra-css`, `--extra-js`; bundles local offline KaTeX from `assets/katex/` by default for zero-network reliability—pass `--cdn-katex` only when minimizing file size for hosted web demos; never write ad-hoc base64 scripts):
   ```bash
   python scripts/assemble_html.py --title "..." --lang zh-CN --body <workdir>/body.html --out <output/paper.html> \
@@ -83,7 +83,7 @@ Read `references/diagram-and-layout-guide.md` and `references/plotting-guide.md`
    python scripts/qa_browser_shots.py --html <output/paper.html> --out <workdir>/qa_shots
    ```
    - Fix every `FAIL` and geometric/runtime audit issue (`qa_browser_shots.py` measures true unclipped page height, checks runtime errors, overflow, broken images, KaTeX errors, `.diag-svg` and `.lab-box` SVG geometry plus HTML DOM integrity—such as unescaped unknown tags or empty buttons/headers—across interactive smoke clicks, slices full page height into `2500px` PNGs, and emits `lab_states.png` whenever `.lab-box` widgets have non-default discrete modes).
-   - **Resolve every source-coverage `WARN`**: either add the missing source figure/table with `data-src` or verify in `source_inventory.json` that the flagged token was a heuristic false positive.
+   - **Resolve every source-coverage and equation-symbol `WARN`**: add any missing source figure/table with `data-src` (or verify false positives in `source_inventory.json`), ensure `<table data-sym-table>` uses KaTeX `$...$`, and unpack or index any equation symbol flagged as unexplained locally and absent from the symbol table.
    - Inspect all QA slices (plus `lab_states.png` if generated) in **one parallel `read_file` batch**; fix any hard defect (broken render, overlap, clipped text, JS error, unclear state switch) until clean, and cap purely cosmetic polish at 1 pass.
 2. **Delivery & Fast Hot-Update Protocol**:
    - **Initial run**: Deliver standalone HTML only; never overwrite an earlier unrelated file, and never export PDF unless explicitly requested.

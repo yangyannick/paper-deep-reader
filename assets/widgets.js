@@ -1,14 +1,15 @@
-/* paper-deep-reader: Zero-Dependency Declarative Interactive Engine (v2.3.0)
- * 1. Quiet Masthead controls (Zero-stutter Warm Paper/White/Dark 3-theme cycle, font scale, sidebar toggle)
+/* paper-deep-reader: Zero-Dependency Declarative Interactive Engine (v2.5.0)
+ * 1. Quiet Masthead controls (Warm Paper/White/Dark 3-theme cycle, font scale, sidebar toggle, symbol hover toggle)
  * 2. rAF scroll progress + Collapsible Left Sidebar (Outline / Symbols / Notes + figure/table drawers)
  * 3. Bidirectional Prose <-> SVG linked highlighting (data-ref / data-ref-node)
- * 4. Auto-indexed Symbol Hover Quick-Card + Rail-Aligned / Dockable Symbol Reference Sheet
- * 5. Declarative Flowchart Stepper & Proportional Flow Dots (.fig-steps, data-step, data-flow)
- * 6. Same-Coordinate View Switch / Before-After Toggle (data-set-view / data-view-panel)
- * 7. Academic Table Alignment Normalizer + Declarative Interactive Tables (sort, filter, extrema, CSV)
- * 8. Cross-Reference Jump + Target Pulse + Return-to-Reading Pill
- * 9. Zero-Clutter Selection Notes, Figure Annotations, Persistent Sidebar Index & Right Marginalia
- * 10. Two-Stage 120fps GPU + Debounced Crisp Vector Pan & Zoom Lightbox
+ * 4. Auto-indexed Symbol Hover Quick-Card (toggleable) + Rail-Aligned / Dockable Symbol Reference Sheet
+ * 5. Rail-Aligned / Draggable Floating Figure Reading Guide + Lightbox Side-Drawer
+ * 6. Declarative Flowchart Stepper & Proportional Flow Dots (.fig-steps, data-step, data-flow)
+ * 7. Same-Coordinate View Switch / Before-After Toggle (data-set-view / data-view-panel)
+ * 8. Academic Table Alignment Normalizer + Declarative Interactive Tables (sort, filter, extrema, CSV)
+ * 9. Cross-Reference Jump + Target Pulse + Return-to-Reading Pill
+ * 10. Zero-Clutter Uniform Prose+KaTeX Highlights, Selection Notes, Figure Annotations & Right Marginalia
+ * 11. Two-Stage 120fps GPU + Debounced Crisp Vector Pan & Zoom Lightbox
  */
 (function initPaperDeepReaderWidgets() {
   const isZh = /^zh\b/i.test((document.documentElement.getAttribute('lang') || 'zh-CN').trim());
@@ -37,10 +38,18 @@
         symFloatBtn: 'Σ 符号',
         symFloatTitle: 'Σ 符号速查',
         symPinBtn: '📌 悬浮查看',
+        symHoverLbl: '悬停提示',
+        symHoverOn: '符号悬停弹窗：已开启（点击关闭）',
+        symHoverOff: '符号悬停弹窗：已关闭（点击开启）',
         symSearch: '筛选符号或含义…',
         symMin: '折叠/展开',
         symDock: '停靠到左侧栏（不遮挡正文）',
         symPop: '弹出为可拖动浮窗',
+        figGuideBtn: '📌 说明',
+        figGuideBtnTitle: '将图解说明悬浮至右侧对照查看',
+        figGuidePin: '📌 悬浮查看',
+        figGuideJump: '定位到原图',
+        lbGuideBtn: '📌 说明',
         tabToc: '目录',
         tabSym: 'Σ 符号',
         sbTabNotes: '批注',
@@ -117,10 +126,18 @@
         symFloatBtn: 'Σ Symbols',
         symFloatTitle: 'Σ Symbols',
         symPinBtn: '📌 Float',
+        symHoverLbl: 'Hover Tips',
+        symHoverOn: 'Symbol hover popups: ON (click to disable)',
+        symHoverOff: 'Symbol hover popups: OFF (click to enable)',
         symSearch: 'Filter symbols…',
         symMin: 'Minimize / Expand',
         symDock: 'Dock into left sidebar',
         symPop: 'Pop out as floating card',
+        figGuideBtn: '📌 Guide',
+        figGuideBtnTitle: 'Float reading guide beside figure',
+        figGuidePin: '📌 Float',
+        figGuideJump: 'Jump to figure',
+        lbGuideBtn: '📌 Guide',
         tabToc: 'Outline',
         tabSym: 'Σ Syms',
         sbTabNotes: 'Notes',
@@ -781,13 +798,25 @@
 
     const symMap = new Map();
     const allEntries = [];
+    let symHoverOn = lsGet('pdr-global:sym-hover', '1') !== '0';
+    let symHoverBtn = null;
     function cleanKey(s) {
       return (s || '').replace(/\$/g, '').replace(/\s+/g, ' ').trim();
     }
     function normMathKey(s) {
       return (s || '')
+        .normalize('NFD')
         .replace(/[\s\u200b\u00a0\u2061]+/g, '')
         .replace(/['’]/g, '′')
+        .replace(/[\u2217\u22C6]/g, '*')
+        .replace(/\u2212/g, '-')
+        .replace(/\u03D5/g, 'φ')
+        .replace(/\u03F5/g, 'ε')
+        .replace(/\u03F1/g, 'ρ')
+        .replace(/\u03D1/g, 'θ')
+        .replace(/\u2016/g, '∥')
+        .replace(/[\u0302\u02C6]/g, '^')
+        .replace(/[\u0304\u02C9]/g, 'ˉ')
         .trim();
     }
     function normLatexAlias(s) {
@@ -795,6 +824,8 @@
         (s || '')
           .replace(/\$/g, '')
           .replace(/\\(?:mathrm|mathbf|boldsymbol|textbf|text|mathit|mathcal|operatorname)\s*\{([^}]*)\}/g, '$1')
+          .replace(/\\hat\s*(?:\{([^}]*)\}|(\\[a-zA-Z]+|[A-Za-z]))/g, '$1$2\uE001')
+          .replace(/\\bar\s*(?:\{([^}]*)\}|(\\[a-zA-Z]+|[A-Za-z]))/g, '$1$2\uE002')
           .replace(/\\sigma\b/g, 'σ')
           .replace(/\\Sigma\b/g, 'Σ')
           .replace(/\\Delta\b/g, 'Δ')
@@ -802,20 +833,38 @@
           .replace(/\\alpha\b/g, 'α')
           .replace(/\\beta\b/g, 'β')
           .replace(/\\gamma\b/g, 'γ')
+          .replace(/\\Gamma\b/g, 'Γ')
           .replace(/\\lambda\b/g, 'λ')
+          .replace(/\\Lambda\b/g, 'Λ')
           .replace(/\\theta\b/g, 'θ')
+          .replace(/\\Theta\b/g, 'Θ')
           .replace(/\\omega\b/g, 'ω')
+          .replace(/\\Omega\b/g, 'Ω')
           .replace(/\\nu\b/g, 'ν')
           .replace(/\\mu\b/g, 'μ')
           .replace(/\\rho\b/g, 'ρ')
           .replace(/\\tau\b/g, 'τ')
-          .replace(/\\phi\b/g, 'ϕ')
+          .replace(/\\varphi\b|\\phi\b/g, 'φ')
+          .replace(/\\Phi\b/g, 'Φ')
           .replace(/\\psi\b/g, 'ψ')
-          .replace(/\\epsilon\b/g, 'ϵ')
-          .replace(/\\varepsilon\b/g, 'ε')
+          .replace(/\\Psi\b/g, 'Ψ')
+          .replace(/\\varepsilon\b|\\epsilon\b/g, 'ε')
+          .replace(/\\chi\b/g, 'χ')
+          .replace(/\\kappa\b/g, 'κ')
+          .replace(/\\eta\b/g, 'η')
+          .replace(/\\zeta\b/g, 'ζ')
+          .replace(/\\xi\b/g, 'ξ')
+          .replace(/\\varpi\b/g, 'ϖ')
+          .replace(/\\Pi\b/g, 'Π')
+          .replace(/\\pi\b/g, 'π')
+          .replace(/\\parallel\b/g, '∥')
+          .replace(/\\perp\b/g, '⊥')
+          .replace(/\\ast\b|\\star\b/g, '*')
           .replace(/\\max\b/g, 'max')
           .replace(/\\min\b/g, 'min')
           .replace(/[_^{}\\]/g, '')
+          .replace(/\uE001/g, '^')
+          .replace(/\uE002/g, 'ˉ')
       );
     }
     function indexRow(tr, explicitKeys) {
@@ -856,6 +905,7 @@
     }
 
     function openPopForEntry(anchorEl, entry, fallbackTip, fallbackDomain, highlightEls) {
+      if (!symHoverOn) return;
       if (!entry && !fallbackTip) return;
       closePop();
       activeRef = highlightEls && highlightEls.length ? highlightEls : anchorEl;
@@ -959,6 +1009,7 @@
       el.addEventListener('focus', () => openPop(el));
       el.addEventListener('blur', scheduleClose);
       el.addEventListener('click', (e) => {
+        if (!symHoverOn) return;
         const sel = window.getSelection();
         if (sel && !sel.isCollapsed) return;
         e.stopPropagation();
@@ -1020,6 +1071,7 @@
           n.addEventListener('mouseenter', () => openPopForEntry(nodes[0], entry, '', '', nodes));
           n.addEventListener('mouseleave', scheduleClose);
           n.addEventListener('click', (ev) => {
+            if (!symHoverOn) return;
             const sel = window.getSelection();
             if (sel && !sel.isCollapsed) return;
             ev.stopPropagation();
@@ -1052,13 +1104,44 @@
               continue;
             }
           }
-          // 2. Check single .mord token (longest match: composite f_ch matched before recursing into f)
+          // 2. Check single .mord token (longest match: composite f_ch matched before recursing)
           if (isMord) {
             const k1 = normMathKey(ch.textContent || '');
             // Protect subscript/superscript single-letter indices (e.g. b in f_b) from false triggers
             if (k1 && !(inSubSup && k1.length <= 1) && kMap.has(k1)) {
               attach([ch], kMap.get(k1));
               continue;
+            }
+            // Subscript/superscript atomic guard: never let k_i or r_0 falsely fall back to bare k or r,
+            // while still matching k_\perp^2 -> k_\perp, d_{model}^{-0.5} -> d_{model}, and B^{7/4} -> B.
+            const directKids = Array.from(ch.children);
+            const msupsub = directKids.find(c => c.classList.contains('msupsub'));
+            if (msupsub) {
+              const baseNodes = directKids.filter(c => c !== msupsub && !c.classList.contains('mathbb'));
+              const hasSub = !!msupsub.querySelector('.vlist-t2');
+              const vlist = msupsub.querySelector('.vlist');
+              const rows = vlist ? Array.from(vlist.children) : [];
+              if (hasSub) {
+                if (rows.length >= 2 && baseNodes.length) {
+                  const baseSubKey = normMathKey(baseNodes.map(n => n.textContent || '').join('') + (rows[0].textContent || ''));
+                  if (baseSubKey && !(inSubSup && baseSubKey.length <= 1) && kMap.has(baseSubKey)) {
+                    attach(baseNodes.concat([rows[0]]), kMap.get(baseSubKey));
+                    for (let ri = 1; ri < rows.length; ri++) scanEl(rows[ri], true);
+                    continue;
+                  }
+                }
+                scanEl(msupsub, true);
+                continue;
+              } else {
+                if (baseNodes.length) {
+                  const baseKey = normMathKey(baseNodes.map(n => n.textContent || '').join(''));
+                  if (baseKey && !(inSubSup && baseKey.length <= 1) && kMap.has(baseKey)) {
+                    attach(baseNodes, kMap.get(baseKey));
+                  }
+                }
+                scanEl(msupsub, true);
+                continue;
+              }
             }
           }
           // 3. Recurse deeper into fractions, roots, groups, and scripts
@@ -1199,6 +1282,9 @@
         floatPanel.hidden = false;
         floatPanel.classList.remove('is-min');
         if (floatPanel._reposition) floatPanel._reposition();
+        if (floatPanel.classList.contains('is-rail-aligned')) {
+          window.dispatchEvent(new CustomEvent('pdr:right-float-open', { detail: { owner: 'sym' } }));
+        }
         if (floatBtnMh) floatBtnMh.classList.add('is-accent');
         return;
       }
@@ -1313,6 +1399,9 @@
         }
       }
       positionSymbolFloat();
+      if (floatPanel.classList.contains('is-rail-aligned')) {
+        window.dispatchEvent(new CustomEvent('pdr:right-float-open', { detail: { owner: 'sym' } }));
+      }
       if (floatBtnMh) floatBtnMh.classList.add('is-accent');
 
       let dragOn = false, sx = 0, sy = 0, ox = 0, oy = 0;
@@ -1364,6 +1453,44 @@
       }
     }
 
+    function syncSymHoverState() {
+      document.documentElement.classList.toggle('is-sym-hover-off', !symHoverOn);
+      if (!symHoverOn) closePop();
+      if (symHoverBtn) {
+        symHoverBtn.classList.toggle('is-on', symHoverOn);
+        symHoverBtn.setAttribute('aria-pressed', symHoverOn ? 'true' : 'false');
+        const tip = symHoverOn ? ui.symHoverOn : ui.symHoverOff;
+        symHoverBtn.title = tip;
+        symHoverBtn.setAttribute('aria-label', tip);
+      }
+    }
+    if (mastheadTools) {
+      symHoverBtn = document.createElement('button');
+      symHoverBtn.type = 'button';
+      symHoverBtn.className = 'mh-btn mh-sym-toggle';
+      const hDot = document.createElement('span');
+      hDot.className = 'mh-toggle-dot';
+      hDot.setAttribute('aria-hidden', 'true');
+      const hLbl = document.createElement('span');
+      hLbl.textContent = ui.symHoverLbl;
+      symHoverBtn.append(hDot, hLbl);
+      symHoverBtn.addEventListener('click', () => {
+        symHoverOn = !symHoverOn;
+        lsSet('pdr-global:sym-hover', symHoverOn ? '1' : '0');
+        syncSymHoverState();
+      });
+      mastheadTools.prepend(symHoverBtn);
+    }
+    syncSymHoverState();
+
+    window.addEventListener('pdr:right-float-open', (ev) => {
+      if (!ev || !ev.detail || ev.detail.owner === 'sym') return;
+      if (floatPanel && !floatPanel.hidden && floatPanel.classList.contains('is-rail-aligned')) {
+        floatPanel.hidden = true;
+        if (floatBtnMh) floatBtnMh.classList.remove('is-accent');
+      }
+    });
+
     if (primarySymTable) {
       // Entry 1: Quiet Masthead button so user can open symbol sheet from anywhere in the paper
       if (mastheadTools) {
@@ -1382,7 +1509,7 @@
         pinBtn.type = 'button';
         pinBtn.className = 'tbl-btn';
         pinBtn.textContent = ui.symPinBtn;
-        pinBtn.addEventListener('click', openSymbolFloat);
+        pinBtn.addEventListener('click', () => openSymbolFloat(false));
         const existingTools = symWrap.querySelector('.tbl-tools');
         if (existingTools) {
           existingTools.appendChild(pinBtn);
@@ -1408,6 +1535,276 @@
       if (!pop) return;
       const inActive = Array.isArray(activeRef) ? activeRef.includes(e.target) : (e.target === activeRef);
       if (!pop.contains(e.target) && !inActive) closePop();
+    });
+  })();
+
+  // 5. Rail-Aligned / Draggable Floating Figure Reading Guide (for side-by-side figure inspection)
+  (function initFloatingFigGuides() {
+    const frames = Array.from(document.querySelectorAll('.fig-frame')).filter(f => !!f.querySelector('.fig-guide'));
+    if (!frames.length) return;
+
+    let guidePanel = null;
+    let guideTitleEl = null;
+    let guideBodyEl = null;
+    let guideMinBtn = null;
+    let activeFrame = null;
+    let userDragged = false;
+    const frameBtns = new Map();
+
+    function syncActiveBtns() {
+      const openFrame = (guidePanel && !guidePanel.hidden) ? activeFrame : null;
+      frameBtns.forEach((btns, fr) => {
+        const on = fr === openFrame;
+        btns.forEach(b => {
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      });
+    }
+
+    function clampPos(panel, left, top) {
+      const pw = panel.offsetWidth || 340;
+      const ph = panel.offsetHeight || 64;
+      return {
+        x: Math.max(8, Math.min(left, window.innerWidth - pw - 8)),
+        y: Math.max(8, Math.min(top, window.innerHeight - ph - 8)),
+      };
+    }
+
+    function positionGuideFloat() {
+      if (!guidePanel || guidePanel.hidden) return;
+      const mainEl = document.querySelector('.article-main');
+      const mr = mainEl ? mainEl.getBoundingClientRect() : null;
+      const availLeft = mr ? Math.round(mr.right + 10) : 0;
+      const availRight = document.documentElement.clientWidth - 10;
+      const availW = mr ? (availRight - availLeft) : 0;
+      if (availW >= 210 && !userDragged) {
+        const rw = Math.min(352, availW);
+        guidePanel.classList.add('is-rail-aligned');
+        guidePanel.style.width = rw + 'px';
+        guidePanel.style.left = availLeft + 'px';
+        const mh = document.querySelector('.masthead');
+        const topY = mh ? Math.round(mh.getBoundingClientRect().bottom + 12) : 70;
+        guidePanel.style.top = topY + 'px';
+      } else if (!userDragged) {
+        guidePanel.classList.remove('is-rail-aligned');
+        guidePanel.style.width = '';
+        const initLeft = Math.max(12, window.innerWidth - guidePanel.offsetWidth - 18);
+        const initTop = Math.max(72, window.innerHeight - guidePanel.offsetHeight - 18);
+        guidePanel.style.left = initLeft.toFixed(0) + 'px';
+        guidePanel.style.top = initTop.toFixed(0) + 'px';
+      } else {
+        const r = guidePanel.getBoundingClientRect();
+        const pos = clampPos(guidePanel, r.left, r.top);
+        guidePanel.style.left = pos.x.toFixed(0) + 'px';
+        guidePanel.style.top = pos.y.toFixed(0) + 'px';
+      }
+    }
+
+    function populateGuideBody(container, guideEl) {
+      container.innerHTML = '';
+      const clone = guideEl.cloneNode(true);
+      clone.querySelectorAll('.fig-guide-pin').forEach(b => b.remove());
+      const head = clone.querySelector('.fig-guide-head');
+      if (head) {
+        const txt = head.textContent.replace(/\s+/g, ' ').trim();
+        head.remove();
+        if (txt) {
+          const sub = document.createElement('div');
+          sub.className = 'pdr-gf-subhead';
+          sub.textContent = txt;
+          container.appendChild(sub);
+        }
+      }
+      while (clone.firstChild) container.appendChild(clone.firstChild);
+      if (typeof window.renderMathInElement === 'function' && container.textContent.indexOf('$') !== -1) {
+        window.renderMathInElement(container, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+          ],
+          ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'svg'],
+          throwOnError: false,
+        });
+      }
+      container.querySelectorAll('a[href^="#"]').forEach(a => {
+        a.addEventListener('click', (ev) => {
+          const id = (a.getAttribute('href') || '').slice(1);
+          const target = id ? document.getElementById(id) : null;
+          if (!target) return;
+          ev.preventDefault();
+          jumpToElement(target, true);
+        });
+      });
+    }
+
+    function ensureGuidePanel() {
+      if (guidePanel) return;
+      guidePanel = document.createElement('div');
+      guidePanel.className = 'pdr-sym-float pdr-guide-float';
+      guidePanel.setAttribute('role', 'dialog');
+      guidePanel.hidden = true;
+
+      const head = document.createElement('div');
+      head.className = 'pdr-sf-head';
+      guideTitleEl = document.createElement('span');
+      guideTitleEl.className = 'pdr-sf-title';
+      const acts = document.createElement('span');
+      acts.className = 'pdr-sf-actions';
+
+      const bJump = document.createElement('button');
+      bJump.type = 'button';
+      bJump.className = 'pdr-sf-btn';
+      bJump.textContent = '↗';
+      bJump.title = ui.figGuideJump;
+      bJump.setAttribute('aria-label', ui.figGuideJump);
+      bJump.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (activeFrame) jumpToElement(activeFrame, false);
+      });
+
+      guideMinBtn = document.createElement('button');
+      guideMinBtn.type = 'button';
+      guideMinBtn.className = 'pdr-sf-btn';
+      guideMinBtn.textContent = '—';
+      guideMinBtn.title = ui.symMin;
+      guideMinBtn.setAttribute('aria-label', ui.symMin);
+      guideMinBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        guidePanel.classList.toggle('is-min');
+        guideMinBtn.textContent = guidePanel.classList.contains('is-min') ? '▢' : '—';
+      });
+
+      const bClose = document.createElement('button');
+      bClose.type = 'button';
+      bClose.className = 'pdr-sf-btn';
+      bClose.textContent = '×';
+      bClose.title = ui.closeAria;
+      bClose.setAttribute('aria-label', ui.closeAria);
+      bClose.addEventListener('click', (e) => {
+        e.stopPropagation();
+        guidePanel.hidden = true;
+        syncActiveBtns();
+      });
+
+      acts.append(bJump, guideMinBtn, bClose);
+      head.append(guideTitleEl, acts);
+      guideBodyEl = document.createElement('div');
+      guideBodyEl.className = 'pdr-sf-body';
+      guidePanel.append(head, guideBodyEl);
+      document.body.appendChild(guidePanel);
+
+      let dragOn = false, sx = 0, sy = 0, ox = 0, oy = 0;
+      head.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || e.target.closest('button')) return;
+        dragOn = true;
+        sx = e.clientX;
+        sy = e.clientY;
+        const r = guidePanel.getBoundingClientRect();
+        ox = r.left;
+        oy = r.top;
+        head.classList.add('is-dragging');
+        head.setPointerCapture(e.pointerId);
+      });
+      head.addEventListener('pointermove', (e) => {
+        if (!dragOn) return;
+        if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 4) userDragged = true;
+        const pos = clampPos(guidePanel, ox + (e.clientX - sx), oy + (e.clientY - sy));
+        guidePanel.style.left = pos.x.toFixed(0) + 'px';
+        guidePanel.style.top = pos.y.toFixed(0) + 'px';
+      });
+      function stopDrag(e) {
+        if (!dragOn) return;
+        dragOn = false;
+        head.classList.remove('is-dragging');
+        if (e && head.hasPointerCapture && head.hasPointerCapture(e.pointerId)) {
+          head.releasePointerCapture(e.pointerId);
+        }
+      }
+      head.addEventListener('pointerup', stopDrag);
+      head.addEventListener('pointercancel', stopDrag);
+      window.addEventListener('resize', positionGuideFloat, { passive: true });
+      window.addEventListener('pdr:layout-change', positionGuideFloat);
+      window.addEventListener('pdr:right-float-open', (ev) => {
+        if (!ev || !ev.detail || ev.detail.owner === 'guide') return;
+        if (guidePanel && !guidePanel.hidden && guidePanel.classList.contains('is-rail-aligned')) {
+          guidePanel.hidden = true;
+          syncActiveBtns();
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && guidePanel && !guidePanel.hidden) {
+          guidePanel.hidden = true;
+          syncActiveBtns();
+        }
+      });
+    }
+
+    function toggleGuideForFrame(frame) {
+      const guideEl = frame.querySelector('.fig-guide');
+      if (!guideEl) return;
+      ensureGuidePanel();
+      if (!guidePanel.hidden && activeFrame === frame) {
+        guidePanel.hidden = true;
+        syncActiveBtns();
+        return;
+      }
+      activeFrame = frame;
+      const ft = frame.querySelector('.fig-title');
+      const titleTxt = ft ? ft.textContent.replace(/\s+/g, ' ').trim() : ui.figGuideBtn;
+      guideTitleEl.textContent = titleTxt;
+      guideTitleEl.title = titleTxt;
+      guidePanel.setAttribute('aria-label', titleTxt);
+      populateGuideBody(guideBodyEl, guideEl);
+      guidePanel.classList.remove('is-min');
+      if (guideMinBtn) guideMinBtn.textContent = '—';
+      guidePanel.hidden = false;
+      userDragged = false;
+      positionGuideFloat();
+      if (guidePanel.classList.contains('is-rail-aligned')) {
+        window.dispatchEvent(new CustomEvent('pdr:right-float-open', { detail: { owner: 'guide' } }));
+      }
+      syncActiveBtns();
+    }
+
+    window.__pdrPopulateFigGuide = populateGuideBody;
+
+    frames.forEach(frame => {
+      const btns = [];
+      const actions = frame.querySelector('.fig-actions');
+      if (actions && !actions.querySelector('.fig-guide-btn')) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'fig-guide-btn';
+        b.textContent = ui.figGuideBtn;
+        b.title = ui.figGuideBtnTitle;
+        b.setAttribute('aria-label', ui.figGuideBtnTitle);
+        b.setAttribute('aria-pressed', 'false');
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleGuideForFrame(frame);
+        });
+        const zoomBtn = actions.querySelector('[data-zoom-btn]');
+        if (zoomBtn) actions.insertBefore(b, zoomBtn);
+        else actions.appendChild(b);
+        btns.push(b);
+      }
+      const guideHead = frame.querySelector('.fig-guide-head');
+      if (guideHead && !guideHead.querySelector('.fig-guide-pin')) {
+        const pBtn = document.createElement('button');
+        pBtn.type = 'button';
+        pBtn.className = 'tbl-btn fig-guide-pin';
+        pBtn.textContent = ui.figGuidePin;
+        pBtn.title = ui.figGuideBtnTitle;
+        pBtn.setAttribute('aria-pressed', 'false');
+        pBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleGuideForFrame(frame);
+        });
+        guideHead.appendChild(pBtn);
+        btns.push(pBtn);
+      }
+      frameBtns.set(frame, btns);
     });
   })();
 
@@ -2336,20 +2733,44 @@
       }
       if (hit === -1) return null;
 
-      const katexHits = new Set();
-      const perNode = new Map();
+      const displayKatexHits = new Set();
+      const inlineKatexSeen = new Set();
+      const textPieceMap = new Map();
+      const pieces = [];
       for (let k = hit; k < hit + q.length && k < segments.length; k++) {
         const seg = segments[k];
         const pEl = seg.node.parentElement;
         const kSpan = pEl && pEl.closest('.katex');
         if (kSpan) {
-          katexHits.add(kSpan);
+          const kDisp = kSpan.closest('.katex-display');
+          if (kDisp) {
+            displayKatexHits.add(kDisp);
+          } else {
+            let kHost = kSpan;
+            while (
+              kHost.parentElement &&
+              kHost.parentElement.tagName === 'SPAN' &&
+              !kHost.parentElement.className &&
+              kHost.parentElement.childNodes.length === 1
+            ) {
+              kHost = kHost.parentElement;
+            }
+            if (!inlineKatexSeen.has(kHost) && !kHost.closest('mark.pdr-hl')) {
+              inlineKatexSeen.add(kHost);
+              if (kHost.parentNode) pieces.push({ type: 'el', node: kHost, parent: kHost.parentNode });
+            }
+          }
           continue;
         }
         if (pEl && pEl.closest('mark.pdr-hl')) continue;
-        const cur = perNode.get(seg.node);
-        if (!cur) perNode.set(seg.node, { start: seg.offset, end: seg.offset + 1 });
-        else cur.end = seg.offset + 1;
+        let cur = textPieceMap.get(seg.node);
+        if (!cur) {
+          cur = { type: 'text', node: seg.node, start: seg.offset, end: seg.offset + 1, parent: seg.node.parentNode };
+          textPieceMap.set(seg.node, cur);
+          if (cur.parent) pieces.push(cur);
+        } else {
+          cur.end = seg.offset + 1;
+        }
       }
 
       const hlExtra = note.kind === 'ask'
@@ -2357,23 +2778,76 @@
         : (note.kind === 'hl' ? ['is-hl', 'hl-' + (note.color || 'amber')] : []);
 
       let firstEl = null;
-      katexHits.forEach(ks => {
-        ks.classList.add('pdr-hl-katex', ...hlExtra);
-        ks.dataset.noteId = note.id;
-        if (!firstEl) firstEl = ks;
+      displayKatexHits.forEach(kd => {
+        kd.classList.add('pdr-hl-katex', ...hlExtra);
+        kd.dataset.noteId = note.id;
+        if (!firstEl) firstEl = kd;
       });
 
-      Array.from(perNode.entries()).reverse().forEach(([textNode, span]) => {
+      // Merge adjacent sibling text + inline .katex pieces under the same parent into a single level <mark>
+      function canMergePieces(a, b) {
+        if (!a || !b || a.parent !== b.parent) return false;
+        const aAtEnd = a.type === 'el' || !a.node.nodeValue.slice(a.end).trim();
+        const bAtStart = b.type === 'el' || !b.node.nodeValue.slice(0, b.start).trim();
+        if (!aAtEnd || !bAtStart) return false;
+        let sib = a.node.nextSibling;
+        while (sib && sib !== b.node) {
+          if (!(sib.nodeType === 3 && !sib.nodeValue.trim())) return false;
+          sib = sib.nextSibling;
+        }
+        return sib === b.node;
+      }
+
+      const runs = [];
+      for (let i = 0; i < pieces.length; i++) {
+        const pc = pieces[i];
+        const prevRun = runs[runs.length - 1];
+        if (prevRun && canMergePieces(prevRun.last, pc)) {
+          prevRun.last = pc;
+          prevRun.items.push(pc);
+        } else {
+          runs.push({ first: pc, last: pc, items: [pc] });
+        }
+      }
+
+      function wrapPieceFallback(pc) {
         try {
           const r = document.createRange();
-          r.setStart(textNode, span.start);
-          r.setEnd(textNode, span.end);
+          if (pc.type === 'text') { r.setStart(pc.node, pc.start); r.setEnd(pc.node, pc.end); }
+          else { r.setStartBefore(pc.node); r.setEndAfter(pc.node); }
+          const mk = document.createElement('mark');
+          mk.className = ['pdr-hl', ...hlExtra].join(' ');
+          mk.dataset.noteId = note.id;
+          r.surroundContents(mk);
+          return mk;
+        } catch (_) {
+          if (pc.type === 'el') {
+            pc.node.classList.add('pdr-hl-katex', ...hlExtra);
+            pc.node.dataset.noteId = note.id;
+            return pc.node;
+          }
+          return null;
+        }
+      }
+
+      runs.reverse().forEach(run => {
+        try {
+          const r = document.createRange();
+          if (run.first.type === 'text') r.setStart(run.first.node, run.first.start);
+          else r.setStartBefore(run.first.node);
+          if (run.last.type === 'text') r.setEnd(run.last.node, run.last.end);
+          else r.setEndAfter(run.last.node);
           const mk = document.createElement('mark');
           mk.className = ['pdr-hl', ...hlExtra].join(' ');
           mk.dataset.noteId = note.id;
           r.surroundContents(mk);
           firstEl = mk;
-        } catch (_) {}
+        } catch (_) {
+          run.items.slice().reverse().forEach(pc => {
+            const el = wrapPieceFallback(pc);
+            if (el) firstEl = el;
+          });
+        }
       });
       return firstEl;
     }
@@ -3132,6 +3606,8 @@
     let titleEl = null;
     let canvasEl = null;
     let stageEl = null;
+    let guidePaneEl = null;
+    let guideBtnEl = null;
     let footEl = null;
     let zoomValEl = null;
     let activeFrame = null;
@@ -3238,6 +3714,8 @@
       if (activeCleanup) { activeCleanup(); activeCleanup = null; }
       activeFrame = null;
       canvasEl.classList.remove('fig-steps', 'is-still', 'is-full');
+      if (guidePaneEl) { guidePaneEl.innerHTML = ''; guidePaneEl.hidden = true; }
+      if (guideBtnEl) { guideBtnEl.hidden = true; guideBtnEl.classList.remove('btn-primary'); guideBtnEl.setAttribute('aria-pressed', 'false'); }
       if (footEl) { footEl.innerHTML = ''; footEl.hidden = true; }
       overlay.classList.remove('is-open');
       document.body.style.overflow = '';
@@ -3257,6 +3735,7 @@
                 '<span class="lightbox-title" id="lb-title">' + ui.lbTitle + '</span>' +
                 '<div class="lightbox-controls">' +
                   '<span class="lightbox-hint">' + ui.lbHint + '</span>' +
+                  '<button class="btn" type="button" id="lb-guide-btn" hidden aria-pressed="false">' + ui.lbGuideBtn + '</button>' +
                   '<button class="btn" type="button" id="lb-out" aria-label="' + ui.lbOut + '">−</button>' +
                   '<span class="lightbox-zoom-val" id="lb-zoom-val">100%</span>' +
                   '<button class="btn" type="button" id="lb-in" aria-label="' + ui.lbIn + '">＋</button>' +
@@ -3264,8 +3743,11 @@
                   '<button class="btn btn-primary" type="button" id="lb-close" aria-label="' + ui.lbCloseAria + '">' + ui.close + '</button>' +
                 '</div>' +
               '</div>' +
-              '<div class="lightbox-stage" id="lb-stage">' +
-                '<div class="lightbox-canvas" id="lb-canvas"></div>' +
+              '<div class="lightbox-main">' +
+                '<div class="lightbox-stage" id="lb-stage">' +
+                  '<div class="lightbox-canvas" id="lb-canvas"></div>' +
+                '</div>' +
+                '<aside class="lightbox-guide" id="lb-guide" hidden></aside>' +
               '</div>' +
               '<div class="lightbox-foot" id="lb-foot" hidden></div>' +
             '</div>' +
@@ -3276,8 +3758,20 @@
       titleEl = document.getElementById('lb-title');
       canvasEl = document.getElementById('lb-canvas');
       stageEl = document.getElementById('lb-stage');
+      guidePaneEl = document.getElementById('lb-guide');
+      guideBtnEl = document.getElementById('lb-guide-btn');
       footEl = document.getElementById('lb-foot');
       zoomValEl = document.getElementById('lb-zoom-val');
+      if (guideBtnEl) {
+        guideBtnEl.addEventListener('click', () => {
+          if (!guidePaneEl) return;
+          const nextOpen = guidePaneEl.hidden;
+          guidePaneEl.hidden = !nextOpen;
+          guideBtnEl.classList.toggle('btn-primary', nextOpen);
+          guideBtnEl.setAttribute('aria-pressed', nextOpen ? 'true' : 'false');
+          requestAnimationFrame(fitToStage);
+        });
+      }
 
       stageEl.addEventListener('wheel', (e) => {
         if (!overlay.classList.contains('is-open')) return;
@@ -3400,6 +3894,21 @@
       activeFrame = frame;
 
       mountGraphicClone(srcEl, frame);
+
+      // Optional Lightbox reading-guide side drawer when the figure carries .fig-guide
+      const srcGuide = frame.querySelector('.fig-guide');
+      if (guidePaneEl && guideBtnEl) {
+        guidePaneEl.innerHTML = '';
+        guidePaneEl.hidden = true;
+        guideBtnEl.classList.remove('btn-primary');
+        guideBtnEl.setAttribute('aria-pressed', 'false');
+        if (srcGuide && window.__pdrPopulateFigGuide) {
+          window.__pdrPopulateFigGuide(guidePaneEl, srcGuide);
+          guideBtnEl.hidden = false;
+        } else {
+          guideBtnEl.hidden = true;
+        }
+      }
 
       // Build interactive footer dock when figure has stepper and/or view-switch controls
       const stepper = frame._pdrStepper || null;

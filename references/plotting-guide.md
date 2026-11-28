@@ -1,4 +1,4 @@
-# Publication-Grade Matplotlib Plotting Guide (v2.4.0)
+# Publication-Grade Matplotlib Plotting Guide (v2.5.0)
 
 Every quantitative chart in `paper-deep-reader` is a **visual argument**, not a mechanical copy of a raw plot or a duplicate of a clean small table. **Skip Matplotlib entirely on pure-theory, proof-based, or qualitative papers with no quantitative empirical tables/curves.** When quantitative plots are warranted, state the one-sentence empirical claim the figure defends, pick the visual encoding that exposes that relationship cleanly, and align styling with `assets/morandi-academic.mplstyle`.
 
