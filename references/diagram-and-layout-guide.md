@@ -1,6 +1,6 @@
-# Visual Design System, Figures & Interactive Contract (v2.1.0)
+# Visual Design System, Figures & Interactive Contract (v2.2.0)
 
-Single source of truth for **source figure presentation, `.diag-svg` craft, declarative `widgets.js` markup, bespoke interactive UX & subagent interface contract, and native CSS classes** across Simplified Chinese and English (`<html lang>`).
+Single source of truth for **source figure presentation, `.diag-svg` craft, declarative `widgets.js` markup, Concept-First bespoke interactivity, and native Morandi CSS skin primitives** across Simplified Chinese and English (`<html lang>`).
 
 ## 1. Warm Paper Morandi & Midnight Slate Palette Contract
 
@@ -22,7 +22,7 @@ Use CSS variables and `.diag-svg` helper classes inside custom diagrams and inte
 
 ## 2. Source Figure Forms, Numbering & `data-src` Coverage
 
-Every source figure must appear **visibly** (in body or inside `<details class="deep-dive">`)—there is **no "omit" option**. Choose the presentation form strictly by **information nature**:
+Every body and core appendix figure must appear **visibly** (in body or inside `<details class="deep-dive">`)—never silently drop source figures. *(Escape valve for massive supplements with 15+ homogeneous supplementary plates: embed representative high-DPI crops and summarize the remaining numbered plates inside a folded `<details class="deep-dive">` tagged with their `data-src` IDs.)* Choose the presentation form strictly by **information nature**:
 
 | Information Nature | Presentation Form | Title Format (ZH / EN) |
 |---|---|---|
@@ -45,7 +45,7 @@ Every source figure must appear **visibly** (in body or inside `<details class="
 
 Create a custom `.diag-svg` **only** when spatializing a relationship makes it substantially clearer than linear prose—whether evolution/process order, side-by-side structural contrast, hierarchy/dependency structure, or state transitions. Annotate nodes and edges with the domain's decisive constraints (dimensions, units, conditions, thresholds, or equation links). Use `data-set-view` only when contrasting views share identical coordinates/topology; draw a whole-paper panorama (`data-jump`) only for non-linear papers lacking an overview figure.
 
-**Vector craft rules**: ≥32–44px gaps between stage boxes; anchor arrows at box edge midpoints; route return/feedback lines cleanly outside boxes; use Unicode subscripts/superscripts (`xₜ`, `x̂`) since KaTeX ignores `<svg>`; match connector geometry strictly to real topology; apply `style="paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round;"` behind labels that cross lines; write labels in the target language (keeping standard acronyms/symbols).
+**Vector craft rules**: ≥32–44px gaps between stage boxes; anchor arrows at box edge midpoints; route return/feedback lines cleanly outside boxes; since KaTeX ignores `<svg>`, write subscripts/superscripts inside custom SVGs with `<tspan dy="3" font-size="78%">i</tspan>` / `<tspan dy="-4" font-size="75%">2</tspan>` (or compact ASCII such as `x_i`)—**never** raw Unicode super/subscripts (`U+2070–U+209F` like `xᵢ`, `10⁻³`) which clash with CJK fonts and trigger static QA warnings; match connector geometry strictly to real topology; apply `style="paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round;"` behind labels that cross lines; write labels in the target language (keeping standard acronyms/symbols).
 
 ---
 
@@ -91,39 +91,36 @@ Opens on the **final state (`N / N`)**; Play replays `1 → N`. Stage cards carr
 
 ---
 
-## 5. Bespoke Interactive Components & Modular Authoring Contract
+## 5. Bespoke Interactive Components (Concept-First, Zero Fixed Mold)
 
-### Trigger Principle (Best-Fit Aid, Zero Count Quota)
-Prioritize diagnosing the paper's **core proposed mechanism/structure**, counter-intuitive design choices, and multi-step bottlenecks—not just equations with obvious scalar parameters. For each obstacle, choose the **best-fit aid** (concrete walkthrough, `.fig-steps` diagram, or interactive widget). Build a bespoke interactive component whenever **letting the reader take one action—changing a condition, advancing a process, switching a perspective, or selecting a local element—builds intuition that static visuals and prose cannot**. Do **not** skip an interactive explorer solely because the paper includes a static block diagram: when a core mechanism relies on parallel branches, dimensional or structural splitting, or multi-path state routing, letting the reader toggle branches or inspect the split directly often yields more insight than plotting a secondary scaling curve. Never cap widget counts by number (0, 1, 3, or more are all valid), and never force interactivity onto routine tables or proofs where static exposition is clearer.
+### Three First-Principles Design Rules
+1. **Form Follows Concept (Concept-First, Never Shell-First)**: Never squeeze a concept into a fixed dashboard mold. Before writing a single tag, ask: *"What internal process, structural relation, or causal transition is the reader unable to simulate statically in their head?"* Let the concept's own native structure dictate the controls, manipulable objects, canvas aspect ratio, and visual hierarchy—whether a clickable diagram/graph/matrix/text, a layered or linked multi-view canvas, an interactive step-by-step live calculation, a continuous parameter sandbox, or a hybrid HTML+SVG workbench. A static diagram in the paper only freezes one topology or instant; whenever direct manipulation exposes dynamic behavior or causal shifts hidden by the drawing, an interactive module earns its place.
+2. **One Universal Litmus Test — Mechanism Made Visible vs. Repackaged Restatement**:
+   - **Build it (Mechanism Made Visible)**: Every user action drives the concept's real mathematical relations, structural constraints, or evolutionary rules to render a live change in internal state or causal behavior, letting the reader *witness why it works or fails*.
+   - **Skip it (Repackaged Restatement)**: Do **not** build an interactive module that merely wraps static body/table results in clickable controls or uses subjective decorative summaries to restate prose conclusions.
+3. **Zero Count Quota + Cognitive Orthogonality**: Never cap widget counts by number (0, 1, 3, or more are all valid). Every interactive module should unlock a **distinct** comprehension barrier—merge tightly coupled facets of the same mechanism into one deeper, coherent module rather than fragmenting into overlapping shallow panels, and never duplicate a source table's static result series inside an interactive canvas.
 
 ### Four UX & Integrity Laws
-1. **Self-Explanatory & Grounded**: Answers a concrete body question cleanly without verbose "how to use this widget" paragraphs; keeps controls unmistakable (real segmented buttons, sliders, clickable nodes—never static-looking badges).
-2. **Zero Dead Controls**: Initializes at the paper's actual setup **and** visibly updates on every control interaction. If a quantity remains invariant under the paper's default setting, render the contrasting condition side-by-side so the invariance itself becomes immediately visible.
-3. **JS-Computed Initial Values**: Put only structural markup and neutral placeholders (`—`) in `widget_N.html`; compute and populate every initial metric and SVG readout inside `widget_N.js` on load so static HTML fallback numbers can never drift from live calculation.
+1. **Self-Explanatory & Grounded**: Answers a concrete body question cleanly without verbose "how to use this widget" paragraphs; keeps controls unmistakable (real buttons, sliders, clickable nodes/cells—never static-looking badges).
+2. **Zero Dead Controls**: Initializes at the paper's actual setup and produces clear visual feedback on every action (when demonstrating an invariance or robustness property, include a reference baseline or contrasting condition so that stability itself becomes visually clear).
+3. **JS-Computed Dynamic Values**: Compute all formula-derived numbers inside `widget_N.js` on load rather than hardcoding calculated figures in HTML, preventing drift between markup and live math (keep structural labels readable in HTML).
 4. **Honest Scope Footnote**: Use exact paper equations, models, or measured data whenever available; when part of a visual uses an illustrative example to demonstrate a mechanism, state that cleanly in a single `.lab-caption` line at the bottom of `.lab-box`—never conflate illustrative values with measured paper results.
 
-### Canonical `.lab-box` HTML Skeleton *(use exact native classes—do not invent `.lab-k`/`.lab-v`)*
-`assets/theme-morandi.css` natively provides `.lab-box`, `.lab-head`, `.lab-title`, `.lab-cue`, `.lab-toolbar`, `.lab-seg`, `.lab-btn`, `.lab-sliders`, `.lab-slider-item`, `.lab-svg-wrap`, `.lab-readout` *(auto-balanced `2×2` when 4 cards, `1 col` on `<560px`)*, `.lab-metric`, `.lab-m-k`, `.lab-m-v` (`.lab-v-teal`/`.lab-v-terra`/`.lab-v-sage`/`.lab-v-ochre`), `.lab-m-sub`, and `.lab-caption`:
+### Zero-Mold Morandi Skin Primitives *(Optional Lego Palette — Use Only What the Concept Needs)*
+The **only** shared outer wrapper is `<div class="lab-box" id="lab-wN">` with `.lab-head` (`.lab-title`, optional `.pill`) and optional `.lab-caption`. **Everything inside is completely free-form**—pick only the optional built-in `theme-morandi.css` skin classes that actually fit the concept (0 sliders and 0 bottom readout boxes is completely normal; never pad empty slots):
 
-```html
-<div class="lab-box" id="lab-w1">
-  <div class="lab-head"><span class="lab-title">Interactive Lab · Short Question</span><span class="pill pill-teal">§3.2</span></div>
-  <div class="lab-cue">One-line cue naming the core trade-off being explored.</div>
-  <div class="lab-toolbar"><div class="lab-seg"><button type="button" class="lab-btn is-active" data-mode="a">Mode A</button><button type="button" class="lab-btn" data-mode="b">Mode B</button></div></div>
-  <div class="lab-sliders"><label class="lab-slider-item"><span>Param <strong id="lab-w1-pv">—</strong></span><input type="range" id="lab-w1-p" min="1" max="10" value="4"></label></div>
-  <div class="lab-svg-wrap"><svg id="lab-w1-svg" viewBox="0 0 720 260" role="img" aria-label="..."></svg></div>
-  <div class="lab-readout">
-    <div class="lab-metric"><span class="lab-m-k">Metric 1</span><span class="lab-m-v lab-v-teal" id="lab-w1-m1">—</span><span class="lab-m-sub" id="lab-w1-s1">—</span></div>
-    <div class="lab-metric"><span class="lab-m-k">Metric 2</span><span class="lab-m-v lab-v-terra" id="lab-w1-m2">—</span><span class="lab-m-sub" id="lab-w1-s2">—</span></div>
-  </div>
-  <div class="lab-caption">Computed from Eq. (1); illustrative inputs where noted.</div>
-</div>
-```
+| Optional Primitive | Exact Native Classes | When to Use |
+|---|---|---|
+| Mode / branch / case toggles | `.lab-toolbar`, `.lab-seg`, `.lab-btn` (`.is-active`) | Only when switching discrete regimes, views, or modes |
+| Continuous controls | `.lab-sliders`, `.lab-slider-item` | Only when sweeping continuous/ordered parameters |
+| Vector canvas(es) | `.lab-svg-wrap` *(any count, height, or layout)* | Interactive diagrams, plots, linked or stacked canvases |
+| Live scalar readouts *(strictly optional)* | `.lab-readout` → `.lab-metric` (`.lab-m-k`, `.lab-m-v` [`.lab-v-teal`/`.lab-v-terra`/`.lab-v-sage`/`.lab-v-ochre`], `.lab-m-sub`) | Only when essential live numbers cannot sit directly inside the visual (use exact natural count—never pad) |
+| Custom concept-native UI | Semantic HTML + minimal scoped `widget_N.css` | Clickable tokens/matrices/tables, multi-layer panels, custom interaction surfaces; reuse Morandi CSS variables for automatic Dark Mode |
 
 ### Modular Main-Thread Authoring (Default) & Opt-In Subagent Fallback
-1. **Main-thread modular turns (default)**: Leave `@@WIDGET_N@@` placeholders in `body.html`, then author **each interactive widget in its own files (`<workdir>/widget_N.html`, `widget_N.js`, optional minimal `widget_N.css`) in a dedicated turn** (never crammed into the same write turn as `body.html`), and stitch via `assemble_html.py --frag WIDGET_N=... --extra-js ... [--extra-css ...]`.
-2. **Self-contained code & temp-script verification**: Wrap `widget_N.js` in a self-invoking IIFE (zero global pollution, handles both `loading` and already-ready DOM), use zero external JS libraries, dark-mode safe CSS tokens (`var(--teal)`, `var(--ochre)`, `var(--sage)`, `var(--terra)`, `var(--surface)`, `var(--surface-tint)`, `var(--ink)`, `var(--muted)`, `var(--border)`), and zero overlapping SVG text. When verifying ground-truth ranges before coding or JS syntax/math after coding, write a short temporary script file (`<workdir>/check_wN.py` / `.mjs`) instead of fragile multi-line inline shell quoting. Stage 4 `qa_browser_shots.py` automatically runs a scoped `.lab-box` click/slider smoke test in headless Chrome.
-3. **Opt-in subagent fallback only**: Dispatch standalone `.lab-box` widgets to parallel `inherit` subagents *only* on tight-context hosts (~200k on long papers) or when the user explicitly requests parallel speedup (never for static SVGs or `.fig-steps`). Pass all verified formulas, exact cases, target language, unique ID prefix, canonical `.lab-*` classes, and output paths in the brief—subagents must never re-read the source PDF.
+1. **Main-thread modular authoring (default)**: Leave `@@WIDGET_N@@` placeholders in `body.html` and keep widget JS out of `body.html`'s write turn. Author each heavy interactive widget in its own files (`<workdir>/widget_N.html`, `widget_N.js`, optional minimal `widget_N.css`) in a dedicated turn (tiny lightweight widgets may share a turn), stitching via `assemble_html.py --frag WIDGET_N=... --extra-js ... [--extra-css ...]`.
+2. **Self-contained code & temp-script verification**: Wrap `widget_N.js` in a self-invoking IIFE (zero global pollution, handles both `loading` and already-ready DOM), use zero external JS libraries, dark-mode safe CSS variables (`var(--teal)`, `var(--ochre)`, `var(--sage)`, `var(--terra)`, `var(--surface)`, `var(--surface-tint)`, `var(--ink)`, `var(--muted)`, `var(--border)`—never hardcoded `#fff`/`#000` fills or surfaces), SVG `<tspan>` instead of raw Unicode `U+2070–U+209F` super/subscripts, and zero overlapping SVG text. Run numerical ground-truth or syntax checks via short temporary script files (`<workdir>/check_wN.py` / `.mjs`) instead of multi-line inline shell quoting. Stage 4 `qa_browser_shots.py` automatically runs a scoped `.lab-box` smoke test plus pre/post-interaction SVG overlap checks in headless Chrome.
+3. **Opt-in subagent fallback only**: Dispatch standalone `.lab-box` widgets to parallel `inherit` subagents *only* on tight-context hosts (~200k on long papers) or when the user explicitly requests parallel speedup (never for static SVGs or `.fig-steps`). Pass all verified formulas, exact cases, target language, unique ID prefix, optional `.lab-*` skin classes, and output paths in the brief—subagents must never re-read the source PDF.
 
 ---
 
@@ -155,14 +152,14 @@ Prioritize diagnosing the paper's **core proposed mechanism/structure**, counter
 
 | Component | Class Structure (`assets/theme-morandi.css`) |
 |---|---|
-| **Hero & Highlights** | `<section class="hero-card">` → `.hero-accent-bar` + `.hero-body` (`.hero-kicker`, `h1`, `.hero-subtitle`, `.meta-ribbon` → `.meta-item` `span`/`strong`) + **sibling** `.kpi-grid` *(full-bleed 2–4 elastic cols outside `.hero-body`)* → `.kpi-cell` (`.kpi-num` + `.kpi-teal`/`.kpi-sage`/`.kpi-ochre`/`.kpi-terra`, `.kpi-label`, `.kpi-sub`) |
+| **Hero & Highlights** | `<section class="hero-card">` → `.hero-accent-bar` + `.hero-body` (`.hero-kicker`, `h1`, `.hero-subtitle`, `.meta-ribbon` → `.meta-item` `span`/`strong`) + optional **sibling** `.kpi-grid` *(full-bleed 0–4 elastic cols outside `.hero-body`, omit when forced)* → `.kpi-cell` (`.kpi-num` + `.kpi-teal`/`.kpi-sage`/`.kpi-ochre`/`.kpi-terra`, `.kpi-label`, `.kpi-sub`) |
 | **Structured Abstract** | `.exec-summary` → `.exec-summary-title` + `<p>` + `<ul><li>` |
 | **Headings** | `<section id="sec-01">` → `<h2><span class="sec-idx">01</span> Title <span class="src-sec">§2</span></h2>`; `<h3>Sub <span class="src-sec">§2.1</span></h3>` |
 | **Equation / Mentor Aside** | `.eq-box[id]` → `.eq-label` + `$$...$$` + optional `.eq-note`; Mentor aside: `.aside-note` → `<span class="aside-tag">...</span>` + concise prose or short `<ul>` |
 | **Figure Frame** | `<figure class="fig-frame [is-compact] [fig-steps]" id="fig-1" data-src="fig1" data-lightbox-title="...">` → `.fig-header` (`.fig-title`, `.fig-actions` → `button.btn-zoom[data-zoom-btn]`) + `.fig-svg-wrap.fig-zoomable` (or `img.fig-img.fig-zoomable`) + optional `figcaption.fig-caption` |
 | **Figure Reading Guide** | Portrait original: `.fig-split` → `.fig-svg-wrap` (left) + `.fig-guide` (right); Landscape original: `.fig-guide` directly below `.fig-svg-wrap`. Inside `.fig-guide`: `.fig-guide-head` + `ol.fig-guide-list` → `li[.fg-sym]` (`span.fg-step` + `span.fg-term` + `strong` + concise explanation) |
 | **Table Frame** | `.table-wrap[id][data-src][data-table-title]` → `table[data-interactive\|data-sym-table][.compact-table]` (`.num`, `tr.row-total`, `.delta-pos`/`.delta-neg`/`.delta-neu`, `th[data-better]`) |
-| **Interactive Lab** | `.lab-box[id]` → `.lab-head` (`.lab-title`, `.pill`) + optional `.lab-cue` + `.lab-toolbar` (`.lab-seg`, `.lab-btn`) + `.lab-sliders` (`.lab-slider-item`) + `.lab-svg-wrap` + `.lab-readout` (`.lab-metric` → `.lab-m-k`, `.lab-m-v`, `.lab-m-sub`) + optional `.lab-caption` |
+| **Interactive Module** | Outer shell `.lab-box[id]` → `.lab-head` (`.lab-title`, optional `.pill`) + optional `.lab-cue` + **free-form concept-native interior** *(optional skin primitives: `.lab-toolbar`/`.lab-seg`/`.lab-btn`, `.lab-sliders`/`.lab-slider-item`, `.lab-svg-wrap`, `.lab-readout`/`.lab-metric`/`.lab-m-k`/`.lab-m-v`/`.lab-m-sub`, or custom HTML + `widget_N.css`)* + optional `.lab-caption` |
 | **Cases / Limits / Sources** | `.sm-grid` *(2–3 col)* or `.sm-grid.is-vertical` → `.sm-card`; `.audit-grid` → `.audit-card` (`.sev-high`/`.sev-mid`/`.sev-scope`/`.sev-sys`, `.audit-title`, `<p>`); optional `.transfer-grid` → `.transfer-card`; `.sources-box` (`<h3>` + `<ul>` + optional `<p class="errata-note">`); `.pill` + `.pill-teal`/`.pill-sage`/`.pill-ochre`/`.pill-terra` |
 
 **Built-in automatically via `widgets.js` (v2.1.0)**: Zero-reflow instant Light/Dark toggle, `A−`/`A+`, collapsible sidebar (`☰`, auto-reclaiming right margin notes on `1025–1239px`), symmetric fluid 3-col layout (`>=1240px`), right-gutter full-width `Σ` symbol sheet (auto left-dock on `<1240px`, with dock/pop-out toggle), persistent left-sidebar `Notes` index when ≥1 note, language-aware truncated quote headers on all note cards, filtered `Notes` modal + Markdown export, KaTeX-safe 3-color highlighter, 120fps pan/zoom Lightbox preserving `.fig-steps` & `data-set-view`, and clean `@media print`.

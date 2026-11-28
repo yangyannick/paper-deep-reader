@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Cross-platform Headless Chrome / Chromium / Edge visual QA slicer & DOM geometric auditor (v2.1.1).
+"""Cross-platform Headless Chrome / Chromium / Edge visual QA slicer & DOM geometric auditor (v2.2.0).
 
 Checks automatically during the headless DOM pass (inspired by visual-explainer's look.mjs):
   1. Runtime JavaScript errors & unhandled promise rejections
   2. Horizontal page overflow (scrollWidth > innerWidth)
   3. Broken <img> elements (naturalWidth === 0)
   4. KaTeX render count & .katex-error spans
-  5. Hand-drawn diagram SVG (.diag-svg) geometry:
+  5. Hand-drawn (.diag-svg) & interactive (.lab-box) SVG geometry (initial + post-interaction):
      - Overlapping text labels (ink-box trimmed 22% top/bottom to avoid false positives)
      - Clipped text extending outside the SVG bounding box
      - Unreadably tiny rendered text (< 7.8px)
@@ -77,69 +77,90 @@ AUDIT_PROBE_JS = r"""
         report.broken_imgs.push(imgs[j].getAttribute('alt') || (imgs[j].getAttribute('src') || '').slice(0, 48));
       }
     }
-    // Audit hand-drawn semantic diagrams (.diag-svg) only (Matplotlib SVGs are inspected directly as PNGs)
-    var svgs = document.querySelectorAll('main svg.diag-svg, .article-main svg.diag-svg, figure svg.diag-svg');
-    var seenSvgs = new Set();
-    for (var s = 0; s < svgs.length; s++) {
-      var svg = svgs[s];
-      if (seenSvgs.has(svg)) continue;
-      seenSvgs.add(svg);
-      var texts = Array.from(svg.querySelectorAll('text')).filter(function(t) {
-        if (!t.textContent || !t.textContent.trim()) return false;
-        if (t.closest('defs, clipPath, marker, symbol, .is-view-hidden')) return false;
-        var cs = getComputedStyle(t);
-        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05) return false;
-        var b = t.getBoundingClientRect();
-        return b.width > 1 && b.height > 1;
-      });
-      if (!texts.length) continue;
-
-      var fig = svg.closest('figure');
-      var figTitle = fig && fig.querySelector('.fig-title')
-        ? fig.querySelector('.fig-title').textContent.trim().slice(0, 32)
-        : ('SVG#' + (s + 1));
-      var sr = svg.getBoundingClientRect();
-
-      var boxes = [];
-      for (var k = 0; k < texts.length; k++) {
-        var t = texts[k];
-        var txt = t.textContent.replace(/\s+/g, ' ').trim().slice(0, 26);
-        var cs = getComputedStyle(t);
-        var m = t.getScreenCTM ? t.getScreenCTM() : null;
-        var scale = m ? Math.hypot(m.a, m.b) : 1;
-        var px = parseFloat(cs.fontSize) * (scale > 0 ? scale : 1);
-        if (px > 0 && px < 7.8 && report.svg_tiny_text.length < 6) {
-          report.svg_tiny_text.push(figTitle + ': "' + txt + '" (' + px.toFixed(1) + 'px)');
-        }
-        var br = t.getBoundingClientRect();
-        if (sr.width > 20 && (br.left < sr.left - 6 || br.right > sr.right + 6 || br.top < sr.top - 6 || br.bottom > sr.bottom + 6)) {
-          if (report.svg_clipped.length < 6) {
-            report.svg_clipped.push(figTitle + ': "' + txt + '" extends outside SVG box');
-          }
-        }
-        // Trim 22% em-box vertical padding (matches visual-explainer look.mjs) to avoid false overlaps
-        var dy = br.height * 0.22;
-        boxes.push({
-          txt: txt,
-          l: br.left + 1,
-          r: br.right - 1,
-          t: br.top + dy,
-          b: br.bottom - dy
+    // Audit hand-drawn semantic diagrams (.diag-svg) & interactive widget SVGs (.lab-box svg)
+    // (Matplotlib chart SVGs inside .fig-svg-wrap without .diag-svg are inspected directly as PNGs)
+    var seenOverlaps = new Set(), seenClipped = new Set(), seenTiny = new Set();
+    function auditSvgs(phaseTag) {
+      var svgs = document.querySelectorAll('main svg.diag-svg, .article-main svg.diag-svg, figure svg.diag-svg, .lab-box svg');
+      var seenSvgs = new Set();
+      for (var s = 0; s < svgs.length; s++) {
+        var svg = svgs[s];
+        if (seenSvgs.has(svg)) continue;
+        seenSvgs.add(svg);
+        var sr = svg.getBoundingClientRect();
+        if (sr.width < 40 || sr.height < 24) continue;
+        var texts = Array.from(svg.querySelectorAll('text')).filter(function(t) {
+          if (!t.textContent || !t.textContent.trim()) return false;
+          if (t.closest('defs, clipPath, marker, symbol, .is-view-hidden')) return false;
+          var cs = getComputedStyle(t);
+          if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05) return false;
+          var b = t.getBoundingClientRect();
+          return b.width > 1 && b.height > 1;
         });
-      }
-      for (var a = 0; a < boxes.length; a++) {
-        for (var b = a + 1; b < boxes.length; b++) {
-          var A = boxes[a], B = boxes[b];
-          var ow = Math.min(A.r, B.r) - Math.max(A.l, B.l);
-          var oh = Math.min(A.b, B.b) - Math.max(A.t, B.t);
-          if (ow > 2 && oh > 2) {
-            if (report.svg_overlaps.length < 6) {
-              report.svg_overlaps.push(figTitle + ': "' + A.txt + '" overlaps "' + B.txt + '"');
+        if (!texts.length) continue;
+
+        var fig = svg.closest('figure');
+        var labBox = svg.closest('.lab-box');
+        var figTitle = (fig && fig.querySelector('.fig-title'))
+          ? fig.querySelector('.fig-title').textContent.trim().slice(0, 32)
+          : ((labBox && labBox.querySelector('.lab-title'))
+            ? labBox.querySelector('.lab-title').textContent.trim().slice(0, 32)
+            : ('SVG#' + (s + 1)));
+
+        var boxes = [];
+        for (var k = 0; k < texts.length; k++) {
+          var t = texts[k];
+          var txt = t.textContent.replace(/\s+/g, ' ').trim().slice(0, 26);
+          var cs = getComputedStyle(t);
+          var m = t.getScreenCTM ? t.getScreenCTM() : null;
+          var scale = m ? Math.hypot(m.a, m.b) : 1;
+          var px = parseFloat(cs.fontSize) * (scale > 0 ? scale : 1);
+          if (px > 0 && px < 7.8 && report.svg_tiny_text.length < 6) {
+            var tk = figTitle + ':' + txt;
+            if (!seenTiny.has(tk)) {
+              seenTiny.add(tk);
+              report.svg_tiny_text.push(figTitle + phaseTag + ': "' + txt + '" (' + px.toFixed(1) + 'px)');
+            }
+          }
+          var br = t.getBoundingClientRect();
+          if (sr.width > 20 && (br.left < sr.left - 6 || br.right > sr.right + 6 || br.top < sr.top - 6 || br.bottom > sr.bottom + 6)) {
+            if (report.svg_clipped.length < 6) {
+              var ck = figTitle + ':' + txt;
+              if (!seenClipped.has(ck)) {
+                seenClipped.add(ck);
+                report.svg_clipped.push(figTitle + phaseTag + ': "' + txt + '" extends outside SVG box');
+              }
+            }
+          }
+          // Trim 22% em-box vertical padding (matches visual-explainer look.mjs) to avoid false overlaps
+          var dy = br.height * 0.22;
+          boxes.push({
+            txt: txt,
+            l: br.left + 1,
+            r: br.right - 1,
+            t: br.top + dy,
+            b: br.bottom - dy
+          });
+        }
+        for (var a = 0; a < boxes.length; a++) {
+          for (var b = a + 1; b < boxes.length; b++) {
+            var A = boxes[a], B = boxes[b];
+            var ow = Math.min(A.r, B.r) - Math.max(A.l, B.l);
+            var oh = Math.min(A.b, B.b) - Math.max(A.t, B.t);
+            if (ow > 2 && oh > 2) {
+              if (report.svg_overlaps.length < 6) {
+                var ok = figTitle + ':' + A.txt + '|' + B.txt;
+                if (!seenOverlaps.has(ok)) {
+                  seenOverlaps.add(ok);
+                  report.svg_overlaps.push(figTitle + phaseTag + ': "' + A.txt + '" overlaps "' + B.txt + '"');
+                }
+              }
             }
           }
         }
       }
     }
+    auditSvgs('');
     // Scoped interactive smoke test strictly inside .lab-box (never touches lightbox, copy/CSV, or nav jumps)
     var skipBtnRe = /copy|clipboard|download|export|print|复制|导出|下载/i;
     var preSmokeErrs = errs.length;
@@ -187,6 +208,9 @@ AUDIT_PROBE_JS = r"""
     }
     report.lab_smoke_actions = exercised;
     setTimeout(function() {
+      if (exercised > 0) {
+        auditSvgs(' [after interaction]');
+      }
       if (errs.length > preSmokeErrs) {
         var extra = errs.slice(preSmokeErrs, preSmokeErrs + 8);
         for (var ei = 0; ei < extra.length; ei++) {

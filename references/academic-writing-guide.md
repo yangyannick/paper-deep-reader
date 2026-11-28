@@ -1,4 +1,4 @@
-# Academic Writing & Content Architecture Guide (v2.1.1)
+# Academic Writing & Content Architecture Guide (v2.2.0)
 
 Single source of truth for **content architecture, Source vs. Mentor layer separation, difficulty-weighted pacing, anti-repetition, and cross-language academic prose** in `paper-deep-reader`.
 
@@ -10,9 +10,9 @@ Every page must **(1) fully replace reading the source PDF** and **(2) be genuin
 - **Mentor & Reading-Aid Layer (warm-ochre `.aside-note` + `.aside-tag`, walkthroughs, visuals, interactive widgets — clarity)**: Explains *why* a design/step exists, flags what matters vs. what can be skimmed quickly, and builds intuition where static text creates friction. Never blur mentor opinions into the Source Layer, and never repeat what the Source Layer already makes obvious.
 
 ### Three-Part Page Flow (No Fixed Boilerplate)
-1. **Entry**: Hero Highlights (`.kpi-grid`, 2–4 picks, direct child of `.hero-card`) → Structured Core Abstract (`.exec-summary`) → Symbol Table drawer (`<table data-sym-table>`, when notation warrants). Add a Whole-Paper Panorama **only** when the paper's structure is genuinely non-linear.
+1. **Entry**: Optional Hero Highlights (`.kpi-grid`, 0–4 picks when warranted, direct child of `.hero-card`) → Structured Core Abstract (`.exec-summary`) → Symbol Table drawer (`<table data-sym-table>`, when notation warrants). Add a Whole-Paper Panorama **only** when the paper's structure is genuinely non-linear.
 2. **Body**: Follows the paper's own logical spine, weighting length and visual aids strictly by **comprehension difficulty**, not original page count.
-3. **Closing**: Author conclusion (concise, no repetition) → Evidence-grounded Limitations & Scope Boundaries → Optional Extensions/Implications (only when warranted or requested) → `.sources-box` (with quiet `.errata-note` if edition quirks exist).
+3. **Closing**: Author conclusion (concise, no repetition) → Evidence-grounded Limitations & Scope Boundaries → Optional Extensions/Implications (only when warranted or requested) → `.sources-box`.
 
 ### Internal Pre-Draft `reading_plan.md` (Compact Tables & Keywords Only — Never in HTML)
 Write `<workdir>/reading_plan.md` once right after page inspection and upfront numeric grounding. Keep it **compact** (tables and crisp keywords—never pre-draft prose paragraphs or abstract text), while preserving full source coverage and terminology consistency:
@@ -20,7 +20,7 @@ Write `<workdir>/reading_plan.md` once right after page inspection and upfront n
 ```markdown
 # Reading Plan (Internal)
 - Edition: <journal / preprint version, page count, Appendix/Supplement scope>
-- Hero Picks (2–4): <value/proposition> | <label> | <why irreplaceable>
+- Hero Picks (0–4, omit if paper has no standalone highlight cards): <value/proposition> | <label> | <why irreplaceable>
 - Glossary Lock: <Term -> Fixed Translation>; Keep Original: <standard names, metrics, operators>
 - Section Weighting: Core Obstacles (<§...>) | Standard (<§...>) | Routine/Fold (<§...>)
 - Coverage Map:
@@ -45,9 +45,9 @@ Write `<workdir>/reading_plan.md` once right after page inspection and upfront n
 
 ## 2. Entry Layer: Authoritative Orientation
 
-- **Hero Highlights (`.kpi-grid`)**: **2–4** adaptive cells placed directly under `.hero-body` inside `.hero-card` (full-bleed bottom strip). *Sole test*: "If a peer has 5 seconds, what 2–4 results, propositions, or decisive boundaries are truly irreplaceable?"
-- **Structured Core Abstract (`.exec-summary`)**: A complete, dignified, self-contained summary of the paper itself—**1 framing paragraph** (`<p>`) + **3–4 substantive bullets** (`<ul>`) covering *problem bottleneck → core design/method → main empirical or theoretical findings → key scope boundary*.
-  - **Hard red lines**: Never put webpage reading instructions ("how to skim this page"), secondary details, or copy-editing errata into Entry; avoid copying Hero numbers verbatim unless essential for coherence.
+- **Hero Highlights (`.kpi-grid`, `On-demand`, 0–4 cells)**: Placed directly under `.hero-body` inside `.hero-card` (full-bleed bottom strip) **when the paper has 2–4 irreplaceable quantitative breakthroughs or crisp standalone propositions**. Omit `.kpi-grid` cleanly on theoretical, proof-centered, or survey papers where highlight tiles would feel forced.
+- **Structured Core Abstract (`.exec-summary`)**: A complete, dignified, self-contained summary of the paper itself—**1 framing paragraph** (`<p>`) + **concise bullets** (`<ul>`) structured along the paper's own genre (e.g., empirical: problem → method → findings → boundary; theoretical: question → main theorem → proof idea → assumptions; survey: scope → taxonomy → consensus & open tensions)—never force an empirical 4-slot template onto a non-empirical paper.
+  - **Hard red lines**: Never put webpage reading instructions ("how to skim this page") or minor secondary discrepancies into Entry; avoid copying Hero numbers verbatim unless essential for coherence.
 - **Whole-Paper Panorama (`On-demand`, NOT default)**: Draw a clickable overview diagram **only** when the paper's structure is non-linear (where the left outline cannot convey parallel branches, dependency graphs, or multi-module coupling, and the paper lacks its own overview diagram). Skip it on standard linear papers.
 
 ---
@@ -61,9 +61,9 @@ Before drafting, classify every section into three weights so the reader immedia
 
 **The One-Place Rule (Zero Cross-Component Repetition)**:
 - **Every key number or result has one primary home** (usually Hero + its source table/figure). Prose states the qualitative takeaway, comparison, or exception—never re-dictates table rows or repeats the same figure across summary, body, caption, and conclusion.
-- **Do not duplicate a clean table with a redundant chart** (and vice versa): only add a derived chart beside a source table when the table is too dense to scan visually (e.g., 15+ rows concealing a curve or trade-off) and the chart reveals a pattern the eye misses in cells.
+- **Do not duplicate a clean table with a redundant chart** (and vice versa): only add a derived chart beside a source table when the table is too dense to scan visually and the chart reveals a curve, inflection, or trade-off the eye misses in cells.
 - **Do not duplicate `.fig-guide` inside `<figcaption>`**: when `.fig-guide` already unpacks an original figure item by item, `<figcaption>` carries only a 1-line source provenance note (e.g., `原文图 1（第 3 页）。` / `Figure 1 (p. 3).`).
-- **One clean aside per friction point**: Keep each `.aside-note` to 1–3 crisp sentences (or 3–4 short bullets for a dense table). Use a natural 2–4 char/word `<span class="aside-tag">` fitting the discipline and target language—never force a fixed tag enum and never stack two `.aside-note` blocks back-to-back.
+- **One clean aside per friction point**: Keep each `.aside-note` brief and high-signal (typically a few crisp sentences or short bullets). Use a natural `<span class="aside-tag">` fitting the discipline and target language—never force a fixed tag enum and never stack two `.aside-note` blocks back-to-back.
 
 ---
 
@@ -90,7 +90,7 @@ Add a reading aid **only** when a concrete comprehension obstacle exists:
 | Abstract mechanism, formula, model, or argument | **Concrete Walkthrough**: trace one concrete minimal instance (numerical trace, representative sample/case, special case, or counterexample) from premise/input to conclusion/output (optionally `.fig-steps` + `.step-vals`) | **When present** |
 | Original figure with unfamiliar labels, multi-layer structure, or non-verbal visual cues | High-DPI crop + flow-ordered `.fig-guide` (side-by-side `.fig-split` for portrait, stacked for landscape) | **When present** |
 | Data-backed chart obscured by poor scaling or crowding | Morandi Matplotlib vector redraw (preserve original number & `data-src`) | **When present** |
-| Core mechanism where hands-on manipulation unlocks intuition static visuals cannot | Bespoke interactive widget (`.lab-box` + modular `widget_N.*` + `--extra-js`) | **On-demand** *(zero count quota; best-fit aid, never forced)* |
+| Core mechanism where hands-on manipulation makes internal rules/behavior visible | Concept-First bespoke interactive module (`.lab-box` + modular `widget_N.*` + `--extra-js`, zero fixed shell mold) | **On-demand** *(zero count quota; cognitive orthogonality; never repackaged restatement)* |
 | Unfamiliar domain prerequisite | 3–6 line primer inside `<details class="deep-dive">` | **On-demand** |
 | Contrasting regimes or extreme cases | Compact `.sm-grid` (2–3 col), `.sm-grid.is-vertical`, or comparison table | **On-demand** |
 | Lengthy proof, raw table, or extended appendix | `<details class="deep-dive">` | **On-demand** |
@@ -101,7 +101,7 @@ Add a reading aid **only** when a concrete comprehension obstacle exists:
 ## 6. Closing Layer
 
 1. **Author Conclusion (concise)**: State the paper's closing takeaway and author-noted future directions without re-listing results already shown.
-2. **Limitations & Scope Boundaries (always present)**: Grounded strictly in the paper's text, tables, figures, and footnotes (unverified assumptions, scaling/sample limits, methodological caveats, unmeasured trade-offs, external-validity bounds), ordered by severity in `.audit-grid`. Put non-substantive edition/copy-editing errata in a quiet `.errata-note` inside `.sources-box` rather than inflating them into a top-level limitation card.
+2. **Limitations & Scope Boundaries (always present)**: Grounded strictly in the paper's text, tables, figures, and footnotes (unverified assumptions, scaling/sample limits, methodological caveats, unmeasured trade-offs, external-validity bounds), ordered by severity in `.audit-grid`. Place non-substantive edition or typographical discrepancies in a quiet `.errata-note` inside `.sources-box` rather than inflating them into a top-level limitation card.
 3. **Extensions / Implications (`On-demand`)**: Include only when the user asks a transfer/application question or the paper draws independent practical/theoretical implications not already stated in the body.
 4. **Sources Box (`.sources-box`, 2–4 lines)**: Full citation, DOI / arXiv / official repository or data link, exact edition read, and optional `.errata-note`.
 

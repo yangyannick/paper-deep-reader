@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Static quality-assurance checks for standalone paper-deep-reader HTML files (v2.1.2).
+"""Static quality-assurance checks for standalone paper-deep-reader HTML files (v2.2.0).
 
 Checks:
   1. Unreplaced @@TOKEN@@ placeholders
   2. KaTeX math brace balance & unescaped '<' inside $...$ / $$...$$
   3. Duplicate DOM/SVG IDs
-  4. Forbidden QA-scaffold noise / AI-cliche strings / render-blocking Google Fonts
-  5. Raw markdown backticks in prose & raw Unicode math super/subscripts inside embedded SVGs
+  4. Forbidden QA-scaffold noise / bilingual AI-cliche strings / render-blocking Google Fonts
+  5. Raw markdown backticks in prose, raw Unicode math super/subscripts in SVGs, and hardcoded pure-white/black colors in interactive widgets
   6. Figure zoom-button integrity, consecutive stacked figures, declarative stepper/view-switch/symbol checks
   7. Inline JavaScript syntax verification via `node --check` (when Node.js is available)
   8. Optional source figure/table coverage audit against `--inventory source_inventory.json` via `data-src`
@@ -39,6 +39,16 @@ AI_CLICHES = [
     "综上所述",
     "不言而喻",
     "毫无疑问",
+]
+
+AI_CLICHES_EN = [
+    "delve into",
+    "it is worth noting",
+    "game-changer",
+    "paradigm shift",
+    "testament to",
+    "tapestry of",
+    "sheds light on",
 ]
 
 
@@ -74,14 +84,19 @@ def main() -> None:
         if phrase in text:
             errors.append(f"Forbidden noise or perf anti-pattern found: '{phrase}'")
 
-    # 3. AI cliches
+    # 3. Bilingual AI cliches (check against prose after stripping script/style)
+    dom_only = re.sub(r"<script\b.*?</script>|<style\b.*?</style>", "", text, flags=re.S)
     for phrase in AI_CLICHES:
-        if phrase in text:
-            msg = f"AI cliche / whiteboard slang found: '{phrase}'"
+        if phrase in dom_only:
+            msg = f"AI cliche found: '{phrase}'"
+            (errors if args.strict_cliches else warnings).append(msg)
+    dom_lower = dom_only.lower()
+    for phrase in AI_CLICHES_EN:
+        if re.search(rf"\b{re.escape(phrase)}\b", dom_lower):
+            msg = f"AI cliche (EN) found: '{phrase}'"
             (errors if args.strict_cliches else warnings).append(msg)
 
-    # 4. Duplicate IDs across DOM + SVGs (strip <script>/<style> and ignore data-*-id attrs)
-    dom_only = re.sub(r"<script\b.*?</script>|<style\b.*?</style>", "", text, flags=re.S)
+    # 4. Duplicate IDs across DOM + SVGs (ignore data-*-id attrs)
     all_ids = re.findall(r'(?<![\w-])id="([^"]+)"', dom_only)
     dups = {k: v for k, v in Counter(all_ids).items() if v > 1}
     if dups:
@@ -122,6 +137,43 @@ def main() -> None:
         warnings.append(
             f"Raw Unicode math super/subscript(s) in embedded <svg> text may render as tofu boxes under CJK fonts "
             f"(use Matplotlib $...$ mathtext or SVG <tspan>): {svg_tofu_samples}"
+        )
+
+    # 6a. Hardcoded pure-white/black shapes/backgrounds or dark ink text in bespoke interactive widget code (Dark Mode safety)
+    dark_color_re = re.compile(
+        r"""(?:<(?:rect|circle|ellipse|polygon|path)\b[^>]*?\bfill\s*=\s*["'](?:#fff(?:fff)?|#000(?:000)?|white|black)["']"""
+        r"""|<text\b[^>]*?\bfill\s*=\s*["'](?:#000(?:000)?|#111(?:111)?|#222(?:222)?|#333(?:333)?|black)["']"""
+        r"""|background(?:-color)?\s*:\s*(?:#fff(?:fff)?|#000(?:000)?|white|black)\b)""",
+        re.I,
+    )
+    widget_color_hits: list[str] = []
+    # Check custom widget <script> blocks (exclude built-in widgets.js and offline KaTeX)
+    for sm in re.finditer(r"<script(?:\s+([^>]*))?>(.*?)</script>", text, flags=re.S):
+        attrs, body = sm.group(1) or "", sm.group(2)
+        if "data-katex-offline" in attrs or "window.__pdrSidebar" in body or "paper-deep-reader" in body[:240]:
+            continue
+        for cm in dark_color_re.finditer(body):
+            tok = cm.group(0).strip()
+            if tok not in widget_color_hits:
+                widget_color_hits.append(tok)
+            if len(widget_color_hits) >= 4:
+                break
+        if len(widget_color_hits) >= 4:
+            break
+    if not widget_color_hits:
+        for lm in re.finditer(r'<div\b[^>]*class="[^"]*\blab-box\b[^"]*"[^>]*>.*?(?=<section\b|</section>|$)', dom_only, flags=re.S):
+            for cm in dark_color_re.finditer(lm.group(0)[:8000]):
+                tok = cm.group(0).strip()
+                if tok not in widget_color_hits:
+                    widget_color_hits.append(tok)
+                if len(widget_color_hits) >= 4:
+                    break
+            if len(widget_color_hits) >= 4:
+                break
+    if widget_color_hits:
+        warnings.append(
+            f"Hardcoded pure white/black fill or background in interactive widget code may break Dark Mode "
+            f"(use var(--surface)/var(--ink) tokens): {widget_color_hits}"
         )
 
     # 6b. Figure integrity, consecutive stacked figures, declarative steppers & view switches

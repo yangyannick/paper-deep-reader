@@ -1,6 +1,6 @@
-# Publication-Grade Matplotlib Plotting Guide (v2.1.2)
+# Publication-Grade Matplotlib Plotting Guide (v2.2.0)
 
-Every quantitative chart in `paper-deep-reader` is a **visual argument**, not a mechanical copy of a raw plot or a duplicate of a clean small table. State the one-sentence empirical claim the figure defends, pick the visual encoding that exposes that relationship cleanly, and align styling with `assets/morandi-academic.mplstyle`.
+Every quantitative chart in `paper-deep-reader` is a **visual argument**, not a mechanical copy of a raw plot or a duplicate of a clean small table. **Skip Matplotlib entirely on pure-theory, proof-based, or qualitative papers with no quantitative empirical tables/curves.** When quantitative plots are warranted, state the one-sentence empirical claim the figure defends, pick the visual encoding that exposes that relationship cleanly, and align styling with `assets/morandi-academic.mplstyle`.
 
 ## 1. Visual Argument First — Redrawing, Cropping & Non-Duplication
 
@@ -11,7 +11,7 @@ Follow `references/diagram-and-layout-guide.md` §2 so every source figure is vi
   - Keep the source paper's original figure number (`原文图 N（重绘）` / `Figure N (redrawn)`) and attach `data-src="figN"` on `<figure>`. Split overcrowded originals into `a`/`b` panels or separate full-width figures sharing the source reference.
   - **Table-to-chart retrievability & non-duplication**: Do **not** add a derived bar/scatter chart right below an interactive source table when the table is small and already easy to scan at a glance. Add a derived chart only when the table is dense enough that visual encoding exposes a curve, inflection, or trade-off the eye misses in cells; whenever a chart replaces a table, preserve exact numbers via direct labels or a folded `<details class="deep-dive">` table tagged with `data-src="tabN"`.
 - **Use High-DPI Original Crops (`220–300 DPI`)** for fidelity-dependent figures (schematics, mechanisms, photographs, micrographs, waveforms, continuous spectra, dense un-tabulated curves, and appendix visual evidence).
-- **Single-script batch execution**: Put all Matplotlib figures into **one plotting script**, export `.png` + `.svg` pairs together, and inspect all preview PNGs in one parallel `read_file` batch (at most 1 targeted `edit_file` polish pass).
+- **Single-script batch execution**: Put all Matplotlib figures into **one plotting script**, export `.png` + `.svg` pairs together, and inspect all preview PNGs in one parallel `read_file` batch (fix any hard visual defect—clipping, overlaps, missing glyphs—until resolved; cap purely cosmetic tweaks at 1 pass).
 
 ## 2. Chart Family Selection Playbook
 
@@ -52,10 +52,9 @@ Always pair **color with shape or line style** (solid vs. dashed, circle vs. dia
 ## 4. Web Reading Density & Export Safety
 
 HTML pages have free vertical space and a fixed `~780–820px` usable figure width inside the reading column:
-- **Dual-panel horizontal (`figsize=(10.6, 4.6)`)**: Use ONLY when both subplots are concise and low-density (≤8 categories per panel).
-- **Single full-width figure (`figsize=(9.2, 5.0)` to `(9.2, 7.0)`)**: **MANDATORY** whenever a chart displays **≥15 rows/samples** or a **dense annotated scatter/line plot**. Split dense comparisons into separate full-width figures with bridging prose between them.
+- **Match layout to density (avoid crowded dual panels)**: Use horizontal dual panels (around `figsize=(10.6, 4.6)`) only when both subplots are concise and uncluttered; use full-width single figures (around `figsize=(9.2, 5.0)` to `(9.2, 7.0)`)—or split dense comparisons across separate figures with bridging prose—whenever many rows/samples or dense annotations would crowd a split panel.
 - Always keep `svg.fonttype = "none"` (crisp selectable text), export BOTH `.png` (`dpi=200`) and `.svg`, and pass `.svg` files through `scripts/assemble_html.py --svg TOKEN=path.svg` (strips `<metadata>`, rounds excessive float decimals to cut SVG size 30–50%, normalizes width to `100%`, and isolates internal `clipPath` IDs).
-- **Zero CJK/math glyph clashes (`$...$` mathtext only)**: `assets/morandi-academic.mplstyle` pins `mathtext.fontset: dejavusans` and `mathtext.default: regular` so math mode blends cleanly with CJK sans-serif labels. In all titles, axis labels, ticks, legends, and annotations, **always write superscripts, subscripts, scientific notation, multiplication signs, Greek letters, and roots in Matplotlib `$...$` mathtext** (e.g., `$10^{-4}$`, `$\times$`, `$\Delta$`, `$\varepsilon$`, `$x_{i}$`)—**never** write raw Unicode super/subscripts (`⁻⁴`, `¹⁰`, `₀`, `ᵢ`) that render as missing-glyph tofu boxes (`□`) under CJK primary fonts.
+- **Zero CJK/math glyph clashes (`$...$` mathtext only)**: `assets/morandi-academic.mplstyle` pins `mathtext.fontset: dejavusans` and `mathtext.default: regular` so math mode blends cleanly with CJK sans-serif labels. In all titles, axis labels, ticks, legends, and annotations, **always write superscripts, subscripts, scientific notation, multiplication signs, Greek letters, and roots in Matplotlib `$...$` mathtext** (e.g., `$10^{-3}$`, `$\times$`, `$\Delta$`, `$\alpha$`, `$x_{i}$`)—**never** write raw Unicode super/subscripts (`⁻³`, `¹⁰`, `₀`, `ᵢ`) that render as missing-glyph tofu boxes (`□`) under CJK primary fonts.
 - **Dense-data browser performance (`rasterized=True`)**: Whenever a single Matplotlib chart plots **>500 scatter markers or >2,000 dense polyline vertices**, set `rasterized=True` on that dense data artist (`ax.scatter(..., rasterized=True)`) while leaving axes, ticks, annotations, and legends as crisp vector SVG.
 
 ## 5. Mandatory Render–Inspect–Revise Checklist

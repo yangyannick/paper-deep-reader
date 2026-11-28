@@ -7,7 +7,7 @@ description: >-
   for an interactive HTML paper deep-reading page; do not auto-trigger for quick Q&A or summaries.
 license: MIT
 metadata:
-  version: "2.1.2"
+  version: "2.2.0"
 ---
 
 # Paper Deep Reader (`paper-deep-reader`)
@@ -45,8 +45,8 @@ Store all intermediate files (extracted text, page PNGs, `reading_plan.md`, widg
    python scripts/extract_pdf.py --pdf <paper.pdf> --out <workdir>
    ```
    This extracts `pdf_text.txt`, renders every page to `pdf_pages/page_NN.png` (`150 DPI`), prints `PAGE_MAP`, and writes `source_inventory.json` (`SOURCE_INVENTORY` with detected figures, tables, exact `caption_bbox`, exact `raster_images` bounds, numbered equations, and appendix start page).
-2. Visually inspect all body, conclusion, and appendix page PNGs in **one parallel `read_file` batch** (or 2 batches for long papers) to verify every equation, symbol, table value, footnote, and figure. Only on long papers where `pdf_text.txt` confirms a page is **100% pure bibliography** may you skip inspecting that PNG; never read PNGs one by one.
-3. Run **one upfront Python grounding script** right after page inspection to cross-check table arithmetic and compute exact walkthrough values; crop original figures (`extract_pdf.py --crop PAGE:x0,y0,x1,y1:name.png`, `240 DPI`) using `caption_bbox` + `raster_images` hints plus visual inspection of page PNGs (always verify cropped PNGs visually).
+2. Visually inspect page PNGs in **one parallel `read_file` batch** (or 2 batches for long papers) to verify equations, symbols, table values, footnotes, and figures—never read PNGs one by one. For standard papers (≤20 pages), inspect all non-bibliography pages; for long papers (>20 pages), inspect all PNGs containing equations, figures, or tables while reading pure-text routine pages via `pdf_text.txt` (always skip 100% pure bibliography PNGs).
+3. **When the paper contains numeric tables, arithmetic derivations, or quantitative walkthroughs**, run one upfront Python grounding script to cross-check arithmetic and compute exact walkthrough values (skip cleanly on pure-prose or pure-theory papers); crop original figures (`extract_pdf.py --crop PAGE:x0,y0,x1,y1:name.png`, `240 DPI`) using `caption_bbox` + `raster_images` hints plus visual inspection of page PNGs (always verify cropped PNGs visually).
 4. **Three-Tier Obstacle Diagnosis & Compact `reading_plan.md`** (rubric & template in `references/academic-writing-guide.md` §1 & §5):
    - **Tier 1 (Source structural diagnosis — always)**: Identify the paper's core proposed mechanism/structure, counter-intuitive design choices, and static-expression bottlenecks, matching each to its **best-fit aid** (concrete walkthrough, step diagram, or interactive widget—never force interactivity where static walkthroughs are clearer).
    - **Tier 2 (Optional public web calibration — open-ended queries only)**: Only when the paper carries a public identifier (arXiv ID, DOI, or published venue) and web search is available, run at most 1–2 concise open-ended queries (`<paper title>` + generic pain-point words such as `confusing / intuition / walkthrough / OpenReview`, snippets only)—**never pre-seed specific sub-mechanism or equation names into the query**, and never query private or unpublished titles.
@@ -59,13 +59,13 @@ Read `references/academic-writing-guide.md` before drafting `body.html`, and `re
 - **Main-thread single-agent execution (default)**: Keep `body.html`, static `.diag-svg`/`.fig-steps`, Matplotlib charts, and interactive `.lab-box` widgets in the main conversation (warm prompt cache, ~40–50% lower token cost, zero handoff drift, and seamless follow-up widget edits/additions).
   - Follow the 3-part flow (**Entry** → **Body** following the paper's own spine → **Closing**), separating Source Layer prose from `.aside-note` mentor commentary, weighting length strictly by comprehension difficulty, tagging source figures/tables with `data-src="figN"` / `data-src="tabN"`, and matching headings with `<span class="src-sec">§N</span>`.
   - Write `body.html` (leaving clean `@@WIDGET_N@@` placeholders) in **1 write** for short/medium papers or **2–3 logical chunks** for long papers—never cram interactive widget JS into the same write turn as `body.html`.
-  - **Modular per-widget turns (Zero Count Quota)**: Build as many bespoke interactive widgets as genuine conceptual obstacles warrant (never cap by number), writing **each widget to its own `widget_N.html` / `widget_N.js` / optional `widget_N.css` in its own dedicated turn** (prevents single-turn output truncation and keeps widgets independently editable), following `references/diagram-and-layout-guide.md` §5.
+  - **Concept-First modular widgets (Zero Count Quota + Cognitive Orthogonality)**: Build as many bespoke interactive modules as genuine conceptual obstacles warrant (never cap by number), merge overlapping facets, and derive each module's controls and layout directly from the concept's own mechanism rather than a fixed dashboard mold (`references/diagram-and-layout-guide.md` §5). Author heavy widgets in their own `widget_N.html` / `widget_N.js` / optional `widget_N.css` in dedicated turns (tiny lightweight widgets may share a turn, always separate from `body.html`).
   - **Opt-in subagent fallback only**: Dispatch interactive widgets to parallel `inherit` subagents *only* when the host environment has a tight context window (e.g., ~200k on long papers) or the user explicitly requests parallel speedup; never spawn subagents for static SVGs or `.fig-steps`, and never let subagents re-read the source PDF.
   - Use the Native Class Quick-Reference in `references/diagram-and-layout-guide.md` §6 directly without spending turns reading `assets/theme-morandi.css`.
 
 ### Stage 3 · Visuals, Figures & Assembly
 Read `references/diagram-and-layout-guide.md` and `references/plotting-guide.md` before generating visuals.
-- Generate all Matplotlib vector SVGs + preview PNGs in **one consolidated plotting script**, inspect all preview PNGs in **one parallel `read_file` batch**, and apply at most 1 targeted `edit_file` polish pass.
+- **When quantitative plots are warranted** (skip Matplotlib entirely on pure-theory or non-quantitative papers), generate all Matplotlib vector SVGs + preview PNGs in **one consolidated plotting script**, inspect all preview PNGs in **one parallel `read_file` batch**, fix any hard defects (clipping, overlaps, glyph issues) until clean, and cap purely cosmetic tweaks at 1 pass.
 - Account for every source figure visibly (redraw data-backed charts when clearer; high-DPI crop fidelity-dependent visuals and add `.fig-guide` whenever unfamiliar labels, multi-layer structure, or non-verbal visual encodings need unpacking).
 - Reuse `assets/widgets.js` for all built-in infrastructure (collapsible sidebar, Lightbox, interactive tables, KaTeX symbol cards & rail-aligned symbol sheet, highlights/marginalia, `.fig-steps` steppers, `data-set-view`) and `assets/theme-morandi.css` `.lab-*` primitives for bespoke interactive widgets.
 - Assemble the single-file HTML via `scripts/assemble_html.py` using `@@TOKEN@@` placeholders (repeatable `--frag`, `--svg`, `--img`, `--extra-css`, `--extra-js`; bundles local offline KaTeX from `assets/katex/` by default for zero-network reliability—pass `--cdn-katex` only when minimizing file size for hosted web demos; never write ad-hoc base64 scripts):
@@ -77,15 +77,17 @@ Read `references/diagram-and-layout-guide.md` and `references/plotting-guide.md`
   ```
 
 ### Stage 4 · Dual-Layer QA & Delivery
-1. Chain assembly + static QA (with `--inventory`) + headless-Chrome audit/screenshots in **one shell command** *(on Windows PowerShell 5.1, chain commands with `; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }` instead of `&&`)*:
+1. Chain assembly + static QA (with `--inventory`) + headless-Chrome audit/screenshots in **one shell command** (using your host shell's sequential chaining syntax):
    ```bash
    python scripts/qa_static.py <output/paper.html> --inventory <workdir>/source_inventory.json
    python scripts/qa_browser_shots.py --html <output/paper.html> --out <workdir>/qa_shots
    ```
-   - Fix every `FAIL` and geometric/runtime audit issue (`qa_browser_shots.py` measures true unclipped page height, checks runtime errors, overflow, broken images, KaTeX errors, `.diag-svg` text collisions/clipping, runs a scoped `.lab-box` button/slider smoke test, and auto-slices full page height into `2500px` PNGs).
+   - Fix every `FAIL` and geometric/runtime audit issue (`qa_browser_shots.py` measures true unclipped page height, checks runtime errors, overflow, broken images, KaTeX errors, `.diag-svg` and `.lab-box` SVG text collisions/clipping before and after a scoped `.lab-box` smoke test, and auto-slices full page height into `2500px` PNGs).
    - **Resolve every source-coverage `WARN`**: either add the missing source figure/table with `data-src` or verify in `source_inventory.json` that the flagged token was a heuristic false positive.
-   - Inspect all QA slices in **one parallel `read_file` batch**, verify interactive widget states if bespoke JS was added, perform at most 1 polish pass, and re-verify once.
-2. **Deliver standalone HTML only**: Never overwrite earlier versions, and never export PDF unless explicitly requested.
+   - Inspect all QA slices in **one parallel `read_file` batch**; fix any hard defect (broken render, overlap, clipped text, JS error) until clean, and cap purely cosmetic polish at 1 pass.
+2. **Delivery & Fast Hot-Update Protocol**:
+   - **Initial run**: Deliver standalone HTML only; never overwrite an earlier unrelated file, and never export PDF unless explicitly requested.
+   - **Follow-up targeted edits**: When the user asks to redesign, fix, or add a specific widget or section on the current deliverable, edit **only** the affected `widget_N.*` or local `body.html` block, re-assemble in place, and re-run Stage 4 QA—never re-run Stage 1–3 from scratch.
 
 ---
 
@@ -105,6 +107,6 @@ Read `references/diagram-and-layout-guide.md` and `references/plotting-guide.md`
 - **Silent source omissions**: Dropping a source figure, table, or appendix without accounting for it visibly on the page.
 - **Cross-component repetition & webpage self-talk**: Repeating the same numbers across summary, table, chart, prose, and closing; repeating `.fig-guide` inside `<figcaption>`; adding webpage-tour chatter ("how to read this page", "hover to preview", "click to zoom").
 - **Unbalanced prose register**: Either dense AI-jargon noun piles harder to read than the original paper, or casual tech-blog slang and clickbait hype; backstage QA noise (`核验口径`, `全量复核`, `[原文核验事实]`, `校验通过`).
-- **Secondary details hijacking Entry**: Putting footnote quirks, secondary tweaks, or copy-editing errata into Hero or `.exec-summary` instead of Closing / `.errata-note`.
+- **Secondary details hijacking Entry**: Letting secondary footnotes, routine setup tweaks, or minor edition discrepancies crowd Hero or `.exec-summary` instead of keeping Entry focused on the paper's central thesis and key findings.
 - **Broken or fake interactivity**: Turning clear static content into click-heavy tabs, shipping dead controls, hardcoding light-only colors that break Dark Mode, or presenting illustrative mechanisms as measured experimental data.
-- **Crowded visuals or unverified numbers**: Squeezing 15+ item plots into dual panels, stacking two `<figure>` blocks without bridging prose, or copying numbers from OCR/memory without checking rendered PDF PNGs.
+- **Crowded visuals or unverified numbers**: Squeezing dense multi-item plots into crowded dual panels, stacking two `<figure>` blocks without bridging prose, or copying numbers from OCR/memory without checking rendered PDF PNGs.
