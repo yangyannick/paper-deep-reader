@@ -91,23 +91,39 @@ Opens on the **final state (`N / N`)**; Play replays `1 → N`. Stage cards carr
 
 ---
 
-## 5. Bespoke Interactive Components & Subagent Interface Contract
+## 5. Bespoke Interactive Components & Modular Authoring Contract
 
-### Trigger Principle (Restrained, High-Leverage, Zero Count Quota)
-Build a bespoke interactive component whenever **letting the reader take one action—changing a condition, advancing a process, switching a perspective, or selecting a local element—builds intuition that static visuals and prose cannot**. Keep counts restrained so every widget earns its place; never force interactivity onto routine tables or self-evident setups.
+### Trigger Principle (Best-Fit Aid, Zero Count Quota)
+Prioritize diagnosing the paper's **core proposed mechanism/structure**, counter-intuitive design choices, and multi-step bottlenecks—not just equations with obvious scalar parameters. For each obstacle, choose the **best-fit aid** (concrete walkthrough, `.fig-steps` diagram, or interactive widget). Build a bespoke interactive component whenever **letting the reader take one action—changing a condition, advancing a process, switching a perspective, or selecting a local element—builds intuition that static visuals and prose cannot**. Never cap widget counts by number (0, 1, 3, or more are all valid), and never force interactivity onto routine tables or proofs where static exposition is clearer.
 
-### Three UX & Integrity Laws
+### Four UX & Integrity Laws
 1. **Self-Explanatory & Grounded**: Answers a concrete body question cleanly without verbose "how to use this widget" paragraphs; keeps controls unmistakable (real segmented buttons, sliders, clickable nodes—never static-looking badges).
 2. **Zero Dead Controls**: Initializes at the paper's actual setup **and** visibly updates on every control interaction. If a quantity remains invariant under the paper's default setting, render the contrasting condition side-by-side so the invariance itself becomes immediately visible.
-3. **Honest Scope Footnote**: Use exact paper equations, models, or measured data whenever available; when part of a visual uses an illustrative example to demonstrate a mechanism (e.g., schematic flow or illustrative weights), state that cleanly in a single `.lab-caption` line at the bottom of `.lab-box`—never conflate illustrative values with measured paper results.
+3. **JS-Computed Initial Values**: Put only structural markup and neutral placeholders (`—`) in `widget_N.html`; compute and populate every initial metric and SVG readout inside `widget_N.js` on load so static HTML fallback numbers can never drift from live calculation.
+4. **Honest Scope Footnote**: Use exact paper equations, models, or measured data whenever available; when part of a visual uses an illustrative example to demonstrate a mechanism, state that cleanly in a single `.lab-caption` line at the bottom of `.lab-box`—never conflate illustrative values with measured paper results.
 
-### Built-In `.lab-box` Primitives & Parallel Subagent Contract
-`assets/theme-morandi.css` natively provides `.lab-box`, `.lab-head`, `.lab-title`, `.lab-cue`, `.lab-toolbar`, `.lab-seg`, `.lab-btn`, `.lab-sliders`, `.lab-slider-item`, `.lab-svg-wrap`, `.lab-readout`, `.lab-metric`, `.lab-m-k`, `.lab-m-v` (`.lab-v-teal`/`.lab-v-terra`/`.lab-v-sage`/`.lab-v-ochre`), `.lab-m-sub`, and `.lab-caption`.
+### Canonical `.lab-box` HTML Skeleton *(use exact native classes—do not invent `.lab-k`/`.lab-v`)*
+`assets/theme-morandi.css` natively provides `.lab-box`, `.lab-head`, `.lab-title`, `.lab-cue`, `.lab-toolbar`, `.lab-seg`, `.lab-btn`, `.lab-sliders`, `.lab-slider-item`, `.lab-svg-wrap`, `.lab-readout` *(auto-balanced `2×2` when 4 cards, `1 col` on `<560px`)*, `.lab-metric`, `.lab-m-k`, `.lab-m-v` (`.lab-v-teal`/`.lab-v-terra`/`.lab-v-sage`/`.lab-v-ochre`), `.lab-m-sub`, and `.lab-caption`:
 
-When dispatching an independent interactive widget or complex `.diag-svg`/`.fig-steps` diagram to a parallel subagent:
-1. **Main agent provides a self-contained Brief**: target language, exact conceptual goal, verified formulas/numbers/example items, unique ID prefix (e.g., `lab-w1-*`), placeholder token (`@@WIDGET_1@@`), and output file paths (`widget_1.html`, `widget_1.js`, optional minimal `widget_1.css`).
-2. **Subagent never re-reads the source PDF**: works exclusively from the brief and built-in `.lab-*` / Morandi CSS variables (`var(--teal)`, `var(--ochre)`, `var(--sage)`, `var(--terra)`, `var(--surface)`, `var(--surface-tint)`, `var(--ink)`, `var(--muted)`, `var(--border)`).
-3. **Clean Delivery**: Self-invoking IIFE in `widget_1.js` (zero global pollution, handles both `loading` and already-ready DOM), zero external JS libraries, dark-mode safe colors, and zero overlapping SVG text labels. Main agent stitches via `assemble_html.py --frag WIDGET_1=... --extra-js ... [--extra-css ...]` and verifies visually in Stage 4.
+```html
+<div class="lab-box" id="lab-w1">
+  <div class="lab-head"><span class="lab-title">Interactive Lab · Short Question</span><span class="pill pill-teal">§3.2</span></div>
+  <div class="lab-cue">One-line cue naming the core trade-off being explored.</div>
+  <div class="lab-toolbar"><div class="lab-seg"><button type="button" class="lab-btn is-active" data-mode="a">Mode A</button><button type="button" class="lab-btn" data-mode="b">Mode B</button></div></div>
+  <div class="lab-sliders"><label class="lab-slider-item"><span>Param <strong id="lab-w1-pv">—</strong></span><input type="range" id="lab-w1-p" min="1" max="10" value="4"></label></div>
+  <div class="lab-svg-wrap"><svg id="lab-w1-svg" viewBox="0 0 720 260" role="img" aria-label="..."></svg></div>
+  <div class="lab-readout">
+    <div class="lab-metric"><span class="lab-m-k">Metric 1</span><span class="lab-m-v lab-v-teal" id="lab-w1-m1">—</span><span class="lab-m-sub" id="lab-w1-s1">—</span></div>
+    <div class="lab-metric"><span class="lab-m-k">Metric 2</span><span class="lab-m-v lab-v-terra" id="lab-w1-m2">—</span><span class="lab-m-sub" id="lab-w1-s2">—</span></div>
+  </div>
+  <div class="lab-caption">Computed from Eq. (1); illustrative inputs where noted.</div>
+</div>
+```
+
+### Modular Main-Thread Authoring (Default) & Opt-In Subagent Fallback
+1. **Main-thread modular turns (default)**: Leave `@@WIDGET_N@@` placeholders in `body.html`, then author **each interactive widget in its own files (`<workdir>/widget_N.html`, `widget_N.js`, optional minimal `widget_N.css`) in a dedicated turn** (never crammed into the same write turn as `body.html`), and stitch via `assemble_html.py --frag WIDGET_N=... --extra-js ... [--extra-css ...]`.
+2. **Self-contained code & temp-script verification**: Wrap `widget_N.js` in a self-invoking IIFE (zero global pollution, handles both `loading` and already-ready DOM), use zero external JS libraries, dark-mode safe CSS tokens (`var(--teal)`, `var(--ochre)`, `var(--sage)`, `var(--terra)`, `var(--surface)`, `var(--surface-tint)`, `var(--ink)`, `var(--muted)`, `var(--border)`), and zero overlapping SVG text. When verifying ground-truth ranges before coding or JS syntax/math after coding, write a short temporary script file (`<workdir>/check_wN.py` / `.mjs`) instead of fragile multi-line inline shell quoting. Stage 4 `qa_browser_shots.py` automatically runs a scoped `.lab-box` click/slider smoke test in headless Chrome.
+3. **Opt-in subagent fallback only**: Dispatch standalone `.lab-box` widgets to parallel `inherit` subagents *only* on tight-context hosts (~200k on long papers) or when the user explicitly requests parallel speedup (never for static SVGs or `.fig-steps`). Pass all verified formulas, exact cases, target language, unique ID prefix, canonical `.lab-*` classes, and output paths in the brief—subagents must never re-read the source PDF.
 
 ---
 

@@ -1,4 +1,4 @@
-# Academic Writing & Content Architecture Guide (v2.1.0)
+# Academic Writing & Content Architecture Guide (v2.1.1)
 
 Single source of truth for **content architecture, Source vs. Mentor layer separation, difficulty-weighted pacing, anti-repetition, and cross-language academic prose** in `paper-deep-reader`.
 
@@ -14,27 +14,32 @@ Every page must **(1) fully replace reading the source PDF** and **(2) be genuin
 2. **Body**: Follows the paper's own logical spine, weighting length and visual aids strictly by **comprehension difficulty**, not original page count.
 3. **Closing**: Author conclusion (concise, no repetition) → Evidence-grounded Limitations & Scope Boundaries → Optional Extensions/Implications (only when warranted or requested) → `.sources-box` (with quiet `.errata-note` if edition quirks exist).
 
-### Internal Pre-Draft `reading_plan.md` (In Workdir Only — Never in HTML)
-Write `<workdir>/reading_plan.md` once right after page inspection and upfront numeric grounding:
+### Internal Pre-Draft `reading_plan.md` (Compact Tables & Keywords Only — Never in HTML)
+Write `<workdir>/reading_plan.md` once right after page inspection and upfront numeric grounding. Keep it **compact** (tables and crisp keywords—never pre-draft prose paragraphs or abstract text), while preserving full source coverage and terminology consistency:
 
 ```markdown
 # Reading Plan (Internal)
-- Edition: <journal / preprint version, page count, with Appendix or Supplement>
-- Structured Abstract: <problem bottleneck | core approach | decisive findings | key boundary>
+- Edition: <journal / preprint version, page count, Appendix/Supplement scope>
 - Hero Picks (2–4): <value/proposition> | <label> | <why irreplaceable>
 - Glossary Lock: <Term -> Fixed Translation>; Keep Original: <standard names, metrics, operators>
-- Section Weighting:
-  - Core Obstacles (deep explanation / walkthrough / visual / interactive): <§...>
-  - Standard Sections (clean, faithful coverage): <§...>
-  - Routine Setup / Secondary Material (compact table or folded drawer): <§...>
+- Section Weighting: Core Obstacles (<§...>) | Standard (<§...>) | Routine/Fold (<§...>)
 - Coverage Map:
   | Source Item | Target Section / Drawer | Form |
   | §2.1 / Eq. (1) | 02 Core Mechanism | .eq-box + walkthrough |
   | Fig. 1 | 02 Core Mechanism | High-DPI crop + .fig-guide |
   | Table 2 | 04 Results | Interactive table |
   | Appendix Fig. S1–S2 | 05 Appendix | Crops in deep-dive |
-- Reading Aids & Parallel Widgets (Obstacle -> Aid): <obstacle> -> <aid / optional subagent brief>
+- Obstacle -> Aid Diagnosis (Three-Tier: Source / Optional Public Web / Local):
+  | Comprehension Obstacle | Source § | Best-Fit Aid (walkthrough / diagram / interactive / aside) | Signal |
+  | <Paper's core proposed mechanism> | §... | <best-fit form — interactive only if manipulation unlocks intuition> | Source |
+  | <Counter-intuitive design or community pain point> | §... | <best-fit form> | Public Web / Local |
 ```
+
+**Three-Tier Obstacle Diagnosis & Fact Firewall**:
+1. **Tier 1 · Source structural diagnosis (every paper)**: Examine (a) the paper's **core proposed mechanism/structure** (can a reader trace inputs → internal transformation → outputs from static text alone?), (b) **counter-intuitive design choices**, and (c) **multi-dimensional or multi-step static bottlenecks**. Prioritize assigning the core mechanism its **best-fit reading aid** (concrete walkthrough, step diagram, or interactive widget)—do *not* force interactivity onto formal proofs or prose where a static walkthrough is clearer.
+2. **Tier 2 · Optional public web calibration**: **Only** when the source carries a public identifier (arXiv ID, DOI, or published venue) and web search is available, run at most 1–2 concise queries (snippets only) to check where human readers actually get stuck; never query private or unpublished manuscript titles.
+3. **Tier 3 · Local domain-mentor fallback**: When offline, unindexed, or newly posted, ask which 2–3 points an adjacent-field graduate student would interrupt to clarify in a lab seminar.
+4. **Fact Firewall**: External search and prior knowledge serve **strictly** to spot comprehension obstacles and pick reading aids—never to substitute or override Source Layer claims, equations, or numbers. Any helpful non-PDF context or later convention goes strictly inside `.aside-note`.
 
 ---
 
@@ -85,7 +90,7 @@ Add a reading aid **only** when a concrete comprehension obstacle exists:
 | Abstract mechanism, formula, model, or argument | **Concrete Walkthrough**: trace one concrete minimal instance (numerical trace, representative sample/case, special case, or counterexample) from premise/input to conclusion/output (optionally `.fig-steps` + `.step-vals`) | **When present** |
 | Original figure with unfamiliar labels, multi-layer structure, or non-verbal visual cues | High-DPI crop + flow-ordered `.fig-guide` (side-by-side `.fig-split` for portrait, stacked for landscape) | **When present** |
 | Data-backed chart obscured by poor scaling or crowding | Morandi Matplotlib vector redraw (preserve original number & `data-src`) | **When present** |
-| Core mechanism where hands-on manipulation unlocks intuition static visuals cannot | Bespoke interactive widget (`.lab-box` + `--extra-js`, optional parallel subagent) | **On-demand** *(restrained, no count quota)* |
+| Core mechanism where hands-on manipulation unlocks intuition static visuals cannot | Bespoke interactive widget (`.lab-box` + modular `widget_N.*` + `--extra-js`) | **On-demand** *(zero count quota; best-fit aid, never forced)* |
 | Unfamiliar domain prerequisite | 3–6 line primer inside `<details class="deep-dive">` | **On-demand** |
 | Contrasting regimes or extreme cases | Compact `.sm-grid` (2–3 col), `.sm-grid.is-vertical`, or comparison table | **On-demand** |
 | Lengthy proof, raw table, or extended appendix | `<details class="deep-dive">` | **On-demand** |

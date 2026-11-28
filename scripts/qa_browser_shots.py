@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cross-platform Headless Chrome / Chromium / Edge visual QA slicer & DOM geometric auditor (v1.4.0).
+"""Cross-platform Headless Chrome / Chromium / Edge visual QA slicer & DOM geometric auditor (v2.1.1).
 
 Checks automatically during the headless DOM pass (inspired by visual-explainer's look.mjs):
   1. Runtime JavaScript errors & unhandled promise rejections
@@ -10,6 +10,7 @@ Checks automatically during the headless DOM pass (inspired by visual-explainer'
      - Overlapping text labels (ink-box trimmed 22% top/bottom to avoid false positives)
      - Clipped text extending outside the SVG bounding box
      - Unreadably tiny rendered text (< 7.8px)
+  6. Scoped interactive .lab-box smoke test (exercises buttons/sliders/selects inside .lab-box for runtime errors)
 
 Usage:
   python scripts/qa_browser_shots.py --html output/paper.html --out workdir/qa_shots --width 1440
@@ -27,6 +28,7 @@ from pathlib import Path
 from PIL import Image
 
 AUDIT_PROBE_JS = r"""
+<style data-pdr-qa-probe>body *{content-visibility:visible!important;}</style>
 <script data-pdr-qa-probe>
 (function() {
   var errs = [];
@@ -50,7 +52,9 @@ AUDIT_PROBE_JS = r"""
       ),
       svg_overlaps: [],
       svg_clipped: [],
-      svg_tiny_text: []
+      svg_tiny_text: [],
+      lab_smoke_actions: 0,
+      lab_smoke_errors: []
     };
     if (report.overflow_px > 2) {
       var vw = window.innerWidth;
@@ -136,7 +140,61 @@ AUDIT_PROBE_JS = r"""
         }
       }
     }
-    document.documentElement.dataset.pdrQaReport = JSON.stringify(report);
+    // Scoped interactive smoke test strictly inside .lab-box (never touches lightbox, copy/CSV, or nav jumps)
+    var skipBtnRe = /copy|clipboard|download|export|print|复制|导出|下载/i;
+    var preSmokeErrs = errs.length;
+    var labs = document.querySelectorAll('.lab-box');
+    var exercised = 0;
+    for (var li = 0; li < labs.length && exercised < 48; li++) {
+      var lab = labs[li];
+      var labLabel = (lab.id || ('lab#' + (li + 1)));
+      var btns = lab.querySelectorAll('button:not([disabled]):not([data-zoom-btn]):not([data-jump])');
+      for (var bi = 0; bi < btns.length && exercised < 48; bi++) {
+        var btn = btns[bi];
+        var btxt = ((btn.textContent || '') + ' ' + (btn.getAttribute('aria-label') || '')).trim();
+        if (skipBtnRe.test(btxt)) continue;
+        try { btn.click(); exercised++; }
+        catch (ex) { report.lab_smoke_errors.push(labLabel + ' button("' + btxt.slice(0, 24) + '"): ' + String(ex)); }
+      }
+      var sliders = lab.querySelectorAll('input[type="range"]:not([disabled])');
+      for (var ri = 0; ri < sliders.length && exercised < 48; ri++) {
+        var sl = sliders[ri];
+        var mn = parseFloat(sl.min || '0'), mx = parseFloat(sl.max || '100'), cur = parseFloat(sl.value || '0');
+        var step = parseFloat(sl.step || '1') || 1;
+        var nextVal = (cur + step <= mx) ? (cur + step) : (cur - step >= mn ? (cur - step) : mx);
+        try {
+          sl.value = String(nextVal);
+          sl.dispatchEvent(new Event('input', { bubbles: true }));
+          sl.dispatchEvent(new Event('change', { bubbles: true }));
+          exercised++;
+        } catch (ex) {
+          report.lab_smoke_errors.push(labLabel + ' range(' + (sl.id || ri) + '): ' + String(ex));
+        }
+      }
+      var selects = lab.querySelectorAll('select:not([disabled])');
+      for (var si = 0; si < selects.length && exercised < 48; si++) {
+        var sel = selects[si];
+        if (sel.options && sel.options.length > 1) {
+          try {
+            sel.selectedIndex = (sel.selectedIndex + 1) % sel.options.length;
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+            exercised++;
+          } catch (ex) {
+            report.lab_smoke_errors.push(labLabel + ' select(' + (sel.id || si) + '): ' + String(ex));
+          }
+        }
+      }
+    }
+    report.lab_smoke_actions = exercised;
+    setTimeout(function() {
+      if (errs.length > preSmokeErrs) {
+        var extra = errs.slice(preSmokeErrs, preSmokeErrs + 8);
+        for (var ei = 0; ei < extra.length; ei++) {
+          if (report.lab_smoke_errors.length < 8) report.lab_smoke_errors.push(extra[ei]);
+        }
+      }
+      document.documentElement.dataset.pdrQaReport = JSON.stringify(report);
+    }, 60);
   }
   window.addEventListener('load', function() { setTimeout(runAudit, 180); });
 })();
@@ -225,6 +283,7 @@ def main() -> None:
         has_math = bool(re.search(r"\$\$[^$]+\$\$|\$[^$\n]+\$", prose_only))
 
         katex_note = ""
+        smoke_note = ""
         audit_issues: list[str] = []
         audit_warns: list[str] = []
         detected_height = 0
@@ -280,6 +339,11 @@ def main() -> None:
                         audit_warns.append(f"SVG text clipped: {cl}")
                     for tn in rep.get("svg_tiny_text", []):
                         audit_warns.append(f"SVG tiny label (<7.8px): {tn}")
+                    for se in rep.get("lab_smoke_errors", []):
+                        audit_issues.append(f"Lab smoke error: {se}")
+                    lab_acts = int(rep.get("lab_smoke_actions") or 0)
+                    if lab_acts > 0:
+                        smoke_note = f" | lab_smoke={lab_acts}"
                     if rep.get("katex_errors", 0) > 0:
                         audit_issues.append(f"KaTeX render errors (.katex-error): {rep['katex_errors']}")
                     k_spans = rep.get("katex_spans", 0)
@@ -335,7 +399,7 @@ def main() -> None:
             else (f" | audit={len(audit_issues)} issue(s)" if not args.skip_audit else "")
         )
         print(
-            f"QA_BROWSER_OK | browser={os.path.basename(browser)} | height={h}px | slices={saved}{katex_note}{audit_tag} -> {out_dir}"
+            f"QA_BROWSER_OK | browser={os.path.basename(browser)} | height={h}px | slices={saved}{katex_note}{smoke_note}{audit_tag} -> {out_dir}"
         )
         for wmsg in audit_warns:
             print(f"  WARN: {wmsg}")

@@ -7,7 +7,7 @@ description: >-
   for an interactive HTML paper deep-reading page; do not auto-trigger for quick Q&A or summaries.
 license: MIT
 metadata:
-  version: "2.1.0"
+  version: "2.1.1"
 ---
 
 # Paper Deep Reader (`paper-deep-reader`)
@@ -39,24 +39,29 @@ Store all intermediate files (extracted text, page PNGs, `reading_plan.md`, widg
 
 ## 4-Stage Workflow
 
-### Stage 1 · Source Grounding & Reading Plan
+### Stage 1 · Source Grounding & Comprehension Diagnosis
 1. Verify once which Python interpreter has `pymupdf`, `matplotlib`, `numpy`, and `PIL`, then reuse it throughout. Run:
    ```bash
    python scripts/extract_pdf.py --pdf <paper.pdf> --out <workdir>
    ```
-   This extracts `pdf_text.txt`, renders every page to `pdf_pages/page_NN.png` (`150 DPI`), prints `PAGE_MAP`, and writes `source_inventory.json` (`SOURCE_INVENTORY` listing detected source figures, tables, numbered equations, and appendix start page).
+   This extracts `pdf_text.txt`, renders every page to `pdf_pages/page_NN.png` (`150 DPI`), prints `PAGE_MAP`, and writes `source_inventory.json` (`SOURCE_INVENTORY` with detected figures, tables, exact `caption_bbox`, exact `raster_images` bounds, numbered equations, and appendix start page).
 2. Visually inspect all body, conclusion, and appendix page PNGs in **one parallel `read_file` batch** (or 2 batches for long papers) to verify every equation, symbol, table value, footnote, and figure. Only on long papers where `pdf_text.txt` confirms a page is **100% pure bibliography** may you skip inspecting that PNG; never read PNGs one by one.
-3. Run **one upfront Python grounding script** right after page inspection to cross-check table arithmetic, compute exact walkthrough values, and locate bounding boxes for original figure crops (`extract_pdf.py --crop PAGE:x0,y0,x1,y1:name.png`, `240 DPI`).
-4. Write `<workdir>/reading_plan.md` (internal only, never embedded in HTML; template in `references/academic-writing-guide.md` §1) locking the exact edition, structured abstract backbone, Hero picks, terminology glossary, full source coverage map, **section difficulty weighting** (core obstacle / standard / routine), and obstacle→aid plan.
+3. Run **one upfront Python grounding script** right after page inspection to cross-check table arithmetic and compute exact walkthrough values; crop original figures (`extract_pdf.py --crop PAGE:x0,y0,x1,y1:name.png`, `240 DPI`) using `caption_bbox` + `raster_images` hints plus visual inspection of page PNGs (always verify cropped PNGs visually).
+4. **Three-Tier Obstacle Diagnosis & Compact `reading_plan.md`** (rubric & template in `references/academic-writing-guide.md` §1 & §5):
+   - **Tier 1 (Source structural diagnosis — always)**: Identify the paper's core proposed mechanism/structure, counter-intuitive design choices, and static-expression bottlenecks, matching each to its **best-fit aid** (concrete walkthrough, step diagram, or interactive widget—never force interactivity where static walkthroughs are clearer).
+   - **Tier 2 (Optional public web calibration)**: Only when the paper carries a public identifier (arXiv ID, DOI, or published venue) and web search is available, run at most 1–2 concise queries (snippets only) to cross-check real community pain points; never query private or unpublished titles.
+   - **Tier 3 (Local mentor fallback)**: When offline or unindexed, ask which 2–3 points an adjacent-field graduate student would pause on in a group meeting.
+   - **Fact Firewall**: External and prior knowledge discovers *what is hard and what aid to build*—never overrides Source Layer facts; non-PDF context belongs strictly inside `.aside-note`.
+   - Write a compact `<workdir>/reading_plan.md` (tables & keywords only—keep Coverage Map, Glossary Lock, and Obstacle→Aid Diagnosis Table; no paragraph pre-drafts). Run end-to-end autonomously by default; pause to confirm the Obstacle→Aid table *only* if the user asks to preview the plan first.
 
-### Stage 2 · Synthesis, Drafting & Optional Parallel Widget Dispatch
+### Stage 2 · Synthesis & Main-Thread Modular Authoring
 Read `references/academic-writing-guide.md` before drafting `body.html`, and `references/diagram-and-layout-guide.md` before planning interactive components or custom SVGs.
-- **Optional parallel subagent dispatch (progressive enhancement)**: When your host environment supports subagents, right after finalizing `reading_plan.md` (or if a hard conceptual obstacle surfaces mid-draft), you may dispatch **standalone interactive widgets** (`.lab-box` + `--extra-js`) and **complex hand-drawn `.diag-svg`/`.fig-steps` diagrams** to parallel subagents so they build while you write `body.html`:
-  - Leave clean `@@TOKEN@@` placeholders in `body.html` (`--frag` for HTML widget fragments, `--svg` for standalone SVGs).
-  - **Strict Brief Contract**: Never let subagents re-read the source PDF—pass all verified formulas, exact values/cases, target language, unique ID prefix, and output file paths (`<workdir>/widget_<name>.html`, `<workdir>/widget_<name>.js`, optional `<workdir>/widget_<name>.css`) directly in the brief, following `references/diagram-and-layout-guide.md` §5.
-  - Keep prose drafting, simple Matplotlib charts, and PDF `--crop` in the main agent thread. When the host does not support subagents, build everything sequentially in Stage 3.
-- Follow the 3-part flow (**Entry** → **Body** following the paper's own spine → **Closing**), separating Source Layer prose from `.aside-note` mentor commentary, weighting length strictly by comprehension difficulty, tagging source figures/tables with `data-src="figN"` / `data-src="tabN"`, and matching headings with `<span class="src-sec">§N</span>`.
-- Write `body.html` in **1 write** for short/medium papers, or **2–3 logical chunks** for long papers (avoid 10+ tiny incremental edits). Use the Native Class Quick-Reference in `references/diagram-and-layout-guide.md` §6 directly without spending turns reading `assets/theme-morandi.css`.
+- **Main-thread single-agent execution (default)**: Keep `body.html`, static `.diag-svg`/`.fig-steps`, Matplotlib charts, and interactive `.lab-box` widgets in the main conversation (warm prompt cache, ~40–50% lower token cost, zero handoff drift, and seamless follow-up widget edits/additions).
+  - Follow the 3-part flow (**Entry** → **Body** following the paper's own spine → **Closing**), separating Source Layer prose from `.aside-note` mentor commentary, weighting length strictly by comprehension difficulty, tagging source figures/tables with `data-src="figN"` / `data-src="tabN"`, and matching headings with `<span class="src-sec">§N</span>`.
+  - Write `body.html` (leaving clean `@@WIDGET_N@@` placeholders) in **1 write** for short/medium papers or **2–3 logical chunks** for long papers—never cram interactive widget JS into the same write turn as `body.html`.
+  - **Modular per-widget turns (Zero Count Quota)**: Build as many bespoke interactive widgets as genuine conceptual obstacles warrant (never cap by number), writing **each widget to its own `widget_N.html` / `widget_N.js` / optional `widget_N.css` in its own dedicated turn** (prevents single-turn output truncation and keeps widgets independently editable), following `references/diagram-and-layout-guide.md` §5.
+  - **Opt-in subagent fallback only**: Dispatch interactive widgets to parallel `inherit` subagents *only* when the host environment has a tight context window (e.g., ~200k on long papers) or the user explicitly requests parallel speedup; never spawn subagents for static SVGs or `.fig-steps`, and never let subagents re-read the source PDF.
+  - Use the Native Class Quick-Reference in `references/diagram-and-layout-guide.md` §6 directly without spending turns reading `assets/theme-morandi.css`.
 
 ### Stage 3 · Visuals, Figures & Assembly
 Read `references/diagram-and-layout-guide.md` and `references/plotting-guide.md` before generating visuals.
@@ -77,7 +82,7 @@ Read `references/diagram-and-layout-guide.md` and `references/plotting-guide.md`
    python scripts/qa_static.py <output/paper.html> --inventory <workdir>/source_inventory.json && \
    python scripts/qa_browser_shots.py --html <output/paper.html> --out <workdir>/qa_shots
    ```
-   - Fix every `FAIL` and geometric audit issue (`qa_browser_shots.py` checks runtime errors, overflow, broken images, KaTeX errors, and `.diag-svg` text collisions/clipping, and auto-slices full page height into `2500px` PNGs).
+   - Fix every `FAIL` and geometric/runtime audit issue (`qa_browser_shots.py` measures true unclipped page height, checks runtime errors, overflow, broken images, KaTeX errors, `.diag-svg` text collisions/clipping, runs a scoped `.lab-box` button/slider smoke test, and auto-slices full page height into `2500px` PNGs).
    - **Resolve every source-coverage `WARN`**: either add the missing source figure/table with `data-src` or verify in `source_inventory.json` that the flagged token was a heuristic false positive.
    - Inspect all QA slices in **one parallel `read_file` batch**, verify interactive widget states if bespoke JS was added, perform at most 1 polish pass, and re-verify once.
 2. **Deliver standalone HTML only**: Never overwrite earlier versions, and never export PDF unless explicitly requested.
@@ -86,7 +91,7 @@ Read `references/diagram-and-layout-guide.md` and `references/plotting-guide.md`
 
 ## Execution & Browser Performance Guardrails
 
-- **Context discipline**: Main agent owns PDF reading, `reading_plan.md`, prose coherence, Matplotlib batch plotting, `--crop`, and final QA; optional subagents are strictly scoped to self-contained interactive widgets or complex `.diag-svg`/`.fig-steps` artifacts with zero PDF re-reads.
+- **Context discipline**: Main agent owns the full pipeline by default (PDF reading, compact `reading_plan.md`, prose, static SVGs, modular per-turn widgets, Matplotlib batch plotting, `--crop`, and final QA); opt-in subagents are reserved strictly for tight-context hosts or explicit parallel speedup requests, scoped to standalone `.lab-box` widgets with zero PDF re-reads.
 - **Minimal turn overhead**: Batch PNG reads without `ls` turns (`extract_pdf.py` prints `PAGE_MAP` and `SOURCE_INVENTORY`); keep grounding, plotting, and QA-chaining consolidated.
 - **Browser rendering safety**:
   - Zero render-blocking Google Fonts `<link>` tags and zero `backdrop-filter: blur(...)`;

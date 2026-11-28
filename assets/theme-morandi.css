@@ -1,4 +1,4 @@
-/* paper-deep-reader: Warm Paper Morandi Academic Magazine Theme (v2.1.0)
+/* paper-deep-reader: Warm Paper Morandi Academic Magazine Theme (v2.1.1)
  * Zero external font blocking, zero blur-compositing GPU thrashing, zero-reflow Dark toggle,
  * Warm Paper light + Midnight Slate dark modes, symmetric fluid 3-col rails + collapsible sidebar,
  * declarative stepper/view-switch/symbol-card/table/deep-dive/notes/lab-box, 120fps lightbox & print CSS.
@@ -1594,6 +1594,9 @@ html[data-theme="dark"] .fig-steps.is-still .svg-dimmed [data-step].is-now.is-hi
   gap: 0.65rem;
   margin-top: 0.75rem;
 }
+.lab-readout:has(> :nth-child(4):last-child) {
+  grid-template-columns: repeat(2, 1fr);
+}
 .lab-metric {
   padding: 0.6rem 0.78rem;
   border-radius: 9px;
@@ -1947,7 +1950,8 @@ td.cell-worst { background: var(--terra-soft); color: var(--terra); font-weight:
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: 0.45rem;
 }
 .sm-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 0.45rem; }
 .sm-name { font-family: var(--font-mono); font-weight: 700; font-size: 0.92rem; color: var(--ink); }
@@ -2673,6 +2677,9 @@ html[data-theme="dark"] .lightbox-canvas.is-diag-canvas { background: var(--surf
   .hero-body { padding: 1.3rem; }
   h1 { font-size: 1.55rem; }
   .lightbox-hint, .masthead-tools { display: none; }
+}
+@media (max-width: 560px) {
+  .lab-readout, .lab-readout:has(> :nth-child(4):last-child) { grid-template-columns: 1fr; }
 }
 
 /* Clean Academic Print Layout */

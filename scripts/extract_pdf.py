@@ -65,20 +65,100 @@ def normalize_num_token(raw: str) -> str:
     return raw.replace(".", "").lower()
 
 
+def _norm_rect(bbox: tuple[float, float, float, float], pw: float, ph: float) -> list[float]:
+    if pw <= 0 or ph <= 0:
+        return [0.0, 0.0, 0.0, 0.0]
+    x0, y0, x1, y1 = bbox
+    return [
+        round(max(0.0, min(1.0, x0 / pw)), 3),
+        round(max(0.0, min(1.0, y0 / ph)), 3),
+        round(max(0.0, min(1.0, x1 / pw)), 3),
+        round(max(0.0, min(1.0, y1 / ph)), 3),
+    ]
+
+
+def _extract_caption_lines_bboxes(page: "fitz.Page") -> list[tuple[str, list[float]]]:
+    r = page.rect
+    pw, ph = float(r.width), float(r.height)
+    out: list[tuple[str, list[float]]] = []
+    try:
+        raw = page.get_text("dict")
+    except Exception:
+        return out
+    for blk in raw.get("blocks", []):
+        if blk.get("type") != 0:
+            continue
+        for ln in blk.get("lines", []):
+            txt = "".join(sp.get("text", "") for sp in ln.get("spans", "")).strip()
+            if txt:
+                out.append((txt, _norm_rect(ln["bbox"], pw, ph)))
+    return out
+
+
+def _find_caption_bbox(line: str, dict_lines: list[tuple[str, list[float]]]) -> list[float] | None:
+    target = re.sub(r"\s+", " ", line).strip()
+    if not target:
+        return None
+    prefix = target[:42]
+    for dtxt, bbox in dict_lines:
+        norm = re.sub(r"\s+", " ", dtxt).strip()
+        if norm == target or norm.startswith(prefix) or target.startswith(norm[:42]):
+            return bbox
+    return None
+
+
+def _extract_raster_bboxes(page: "fitz.Page") -> list[list[float]]:
+    r = page.rect
+    pw, ph = float(r.width), float(r.height)
+    seen: set[tuple[float, float, float, float]] = set()
+    rects: list[list[float]] = []
+    try:
+        infos = page.get_image_info(xrefs=False)
+    except Exception:
+        return rects
+    for info in infos:
+        bbox = info.get("bbox")
+        if not bbox or len(bbox) != 4:
+            continue
+        nr = _norm_rect(tuple(bbox), pw, ph)
+        area = max(0.0, nr[2] - nr[0]) * max(0.0, nr[3] - nr[1])
+        # Exclude tiny decorative strips/icons (<0.8% page area) and degenerate boxes
+        if area < 0.008 or (nr[2] - nr[0]) < 0.04 or (nr[3] - nr[1]) < 0.03:
+            continue
+        key = tuple(nr)
+        if key not in seen:
+            seen.add(key)
+            rects.append(nr)
+    rects.sort(key=lambda b: (b[1], b[0]))
+    return rects
+
+
 def extract_inventory(doc: "fitz.Document", index: list[dict]) -> dict:
     figs: dict[str, dict] = {}
     tabs: dict[str, dict] = {}
     eq_nums: set[int] = set()
+    raster_images: dict[str, list[list[float]]] = {}
     appendix_from: int | None = None
 
-    def register(store: dict[str, dict], cid: str, label: str, page_no: int, strong: bool) -> None:
+    def register(
+        store: dict[str, dict],
+        cid: str,
+        label: str,
+        page_no: int,
+        strong: bool,
+        caption_bbox: list[float] | None,
+    ) -> None:
         prev = store.get(cid)
         if prev is None or (strong and not prev["strong"]):
-            store[cid] = {"id": cid, "label": label, "page": page_no, "strong": strong}
+            rec: dict = {"id": cid, "label": label, "page": page_no, "strong": strong}
+            if caption_bbox:
+                rec["caption_bbox"] = caption_bbox
+            store[cid] = rec
 
     for row in index:
         page_no = row["page"]
-        txt = doc[page_no - 1].get_text("text")
+        page = doc[page_no - 1]
+        txt = page.get_text("text")
         if page_no > 1 and appendix_from is None and APPENDIX_HEAD_RE.search(txt):
             # Ignore early "Methods" section headers that are normal body sections (before halfway)
             m = APPENDIX_HEAD_RE.search(txt)
@@ -87,6 +167,12 @@ def extract_inventory(doc: "fitz.Document", index: list[dict]) -> dict:
         if row["is_pure_refs"]:
             continue
 
+        if row.get("images", 0) > 0:
+            rb = _extract_raster_bboxes(page)
+            if rb:
+                raster_images[str(page_no)] = rb
+
+        dict_lines: list[tuple[str, list[float]]] | None = None
         lines = txt.splitlines()
         for li, line in enumerate(lines):
             next_non_empty = ""
@@ -117,7 +203,10 @@ def extract_inventory(doc: "fitz.Document", index: list[dict]) -> dict:
                 cid = f"{prefix}{kind}{norm_num}"
                 base_lbl = "Figure" if kind == "fig" else "Table"
                 label = f"{prefix_raw + ' ' if prefix_raw else ''}{base_lbl} {num_raw}"
-                register(figs if kind == "fig" else tabs, cid, label, page_no, strong)
+                if dict_lines is None:
+                    dict_lines = _extract_caption_lines_bboxes(page)
+                cb = _find_caption_bbox(line, dict_lines)
+                register(figs if kind == "fig" else tabs, cid, label, page_no, strong, cb)
 
             for kind, pat in (("fig", ZH_FIG_CAP_RE), ("tab", ZH_TAB_CAP_RE)):
                 m = pat.match(line)
@@ -130,7 +219,10 @@ def extract_inventory(doc: "fitz.Document", index: list[dict]) -> dict:
                 norm_num = normalize_num_token(num_raw)
                 cid = f"{kind}{norm_num}"
                 label = f"{'图' if kind == 'fig' else '表'} {num_raw}"
-                register(figs if kind == "fig" else tabs, cid, label, page_no, bool(punct))
+                if dict_lines is None:
+                    dict_lines = _extract_caption_lines_bboxes(page)
+                cb = _find_caption_bbox(line, dict_lines)
+                register(figs if kind == "fig" else tabs, cid, label, page_no, bool(punct), cb)
 
             em = EQ_NUM_LINE_RE.search(line)
             if em:
@@ -139,11 +231,18 @@ def extract_inventory(doc: "fitz.Document", index: list[dict]) -> dict:
                     eq_nums.add(n_val)
 
     def finalize(store: dict[str, dict]) -> list[dict]:
-        return [{"id": v["id"], "label": v["label"], "page": v["page"]} for v in store.values()]
+        out = []
+        for v in store.values():
+            item = {"id": v["id"], "label": v["label"], "page": v["page"]}
+            if "caption_bbox" in v:
+                item["caption_bbox"] = v["caption_bbox"]
+            out.append(item)
+        return out
 
     return {
         "figures": finalize(figs),
         "tables": finalize(tabs),
+        "raster_images": raster_images,
         "numbered_eqs": len(eq_nums),
         "appendix_from": appendix_from,
     }
