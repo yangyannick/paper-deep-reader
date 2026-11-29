@@ -7,9 +7,9 @@
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-Claude_Code_%7C_Codex_%7C_Cursor_%7C_Antigravity-B86B52.svg)](#quick-start)
 [![Output](https://img.shields.io/badge/Output-Offline_Single--File_HTML-5E8C61.svg)](#live-preview)
 
-**An Agent Skill for deep paper reading that turns any research PDF into an offline interactive web page ready to replace the original paper.**
+**An Agent Skill for deep paper reading that turns research papers into offline interactive web pages ready to replace the original paper.**
 
-Give it a local PDF, arXiv link, Open-Access DOI, or Zotero item. It checks every page against the source PDF to keep equations, figures, and numbers accurate, then outputs one self-contained `.html` file—complete, low-hallucination, and packed with figure guides, hoverable symbols, margin notes, and interactive demos.
+Give it a local PDF, arXiv link, Open-Access DOI, Zotero item, or even a manuscript draft folder (Markdown / LaTeX + figures). It verifies equations, figures, and numbers against the source, then outputs one self-contained `.html` file—complete, low-hallucination, and packed with figure guides, hoverable symbols, margin notes, and interactive demos.
 
 ---
 
@@ -96,6 +96,7 @@ pip install -r requirements.txt
 | **Open-Access DOI** (`10.1051/...`) | None | Fetches Crossref metadata and checks OpenAlex, Europe PMC, Semantic Scholar, and optional Unpaywall for legal OA PDFs. |
 | **Paywalled DOI** (`10.1109/...`) | None | Saves bibliographic metadata and stops (`exit 2`) asking for a local PDF or Zotero item—never fabricates content or uses unauthorized sources. |
 | **Zotero 7+ Local Library** | None | Compatible with Zotero 7 / 8 / 9 / 10 via the local API (`127.0.0.1:23119`); reads metadata/notes and auto-resolves local PDFs (including custom data folders). Also reuses `zotero-cli` / `zotero-mcp` if installed. |
+| **Manuscript Draft / Source Folder** (`Markdown / LaTeX + figures`) | None | Works on unpublished drafts or paper source folders before PDF compilation—reads prose and figure assets (PNG / SVG) directly, and can also flag missing symbol definitions or text–figure inconsistencies. |
 
 ---
 
@@ -123,7 +124,12 @@ Use $paper-deep-reader on ./papers/policy-did-2024.pdf. Clarify the causal ident
 Use $paper-deep-reader to read "Attention Is All You Need" from my Zotero library, incorporate my existing Zotero notes, and evaluate how it transfers to long-horizon time-series modeling.
 ```
 
-**5. Simplified Chinese Output**
+**5. Review a Manuscript Draft Folder (Markdown / LaTeX, No PDF Required)**
+```text
+Use $paper-deep-reader on ./docs/paper (manuscript draft + figures) to generate an interactive HTML reader and flag any undefined symbols or text–figure discrepancies.
+```
+
+**6. Simplified Chinese Output**
 ```text
 Use $paper-deep-reader on arXiv:1706.03762 and write the entire standalone interactive HTML monograph in Simplified Chinese.
 ```

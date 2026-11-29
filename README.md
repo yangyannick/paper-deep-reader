@@ -7,9 +7,9 @@
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-Claude_Code_%7C_Codex_%7C_Cursor_%7C_Antigravity-B86B52.svg)](#快速开始)
 [![Output](https://img.shields.io/badge/Output-Offline_Single--File_HTML-5E8C61.svg)](#效果预览)
 
-**一个面向科研论文深度精读的 Agent Skill，把学术 PDF 变成可替代原文的离线交互式精读网页。**
+**一个面向科研论文深度精读的 Agent Skill，把学术论文变成可替代原文的离线交互式精读网页。**
 
-输入本地 PDF、arXiv、开放获取 DOI 或 Zotero 文献，自动逐页核对原文公式、图表与数据，生成单个双击即开的 HTML 长文——不省略细节、低幻觉，内置原图拆解、公式查符号、高亮批注与交互演示，让难啃的论文一眼读透。
+输入本地 PDF、arXiv、开放获取 DOI、Zotero 文献或论文初稿目录（Markdown / LaTeX + 配图），自动对照原文核查公式、图表与数据，生成单个双击即开的 HTML 长文——不省略细节、低幻觉，内置原图拆解、公式查符号、高亮批注与交互演示，让难啃的论文一眼读透。
 
 ---
 
@@ -96,6 +96,7 @@ pip install -r requirements.txt
 | **开放获取 DOI**（`10.1051/...`） | 不需要 | 查 Crossref 书目信息，并依次从 OpenAlex、Europe PMC、Semantic Scholar、可选 Unpaywall 获取合法 OA PDF。 |
 | **付费墙 DOI**（`10.1109/...`） | 不需要 | 仅保存书目元数据并停下提示提供本地 PDF 或 Zotero 条目（退出码 `2`），不凭摘要硬编，也不调用灰色源。 |
 | **Zotero 7+ 本地文献库** | 不需要 | 兼容 Zotero 7 / 8 / 9 / 10，直连本地 API（`127.0.0.1:23119`），自动读取元数据、笔记并定位本地 PDF（含自定义数据目录）。若已装 `zotero-cli` / `zotero-mcp` 也可直接复用。 |
+| **论文初稿 / 源码目录**（`Markdown / LaTeX + 配图`） | 不需要 | 尚未编译为 PDF 的论文草稿或开源论文目录同样适用，直接读取正文与配图（PNG / SVG）生成精读网页，还可顺带核查初稿中的符号遗漏与图文数据口径偏差。 |
 
 ---
 
@@ -123,7 +124,12 @@ pip install -r requirements.txt
 使用 $paper-deep-reader 读取我 Zotero 里的《Attention Is All You Need》，结合我的已有笔记，并在文末分析迁移到长序列时序建模时的瓶颈与适配方向。
 ```
 
-**5. 输出全英文版**
+**5. 审阅论文初稿（Markdown / LaTeX 目录，无需 PDF）**
+```text
+使用 $paper-deep-reader 读取 ./docs/paper 下的论文初稿与配图，生成精读 HTML，并核对全文符号与图文数据口径是否一致。
+```
+
+**6. 输出全英文版**
 ```text
 Use $paper-deep-reader on arXiv:1706.03762 and write the entire standalone interactive HTML monograph in English.
 ```
