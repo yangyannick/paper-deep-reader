@@ -22,7 +22,6 @@
         foldTables: '本篇表格',
         symTableTitle: '符号体系表',
         secProgress: (i, n) => '第 ' + i + ' / ' + n + ' 节',
-        readMin: (m) => '约 ' + m + ' 分钟',
         fontDec: '减小字号',
         fontInc: '增大字号',
         themePaper: '暖纸',
@@ -110,7 +109,6 @@
         foldTables: 'Tables',
         symTableTitle: 'Symbol Table',
         secProgress: (i, n) => 'Sec ' + i + ' / ' + n,
-        readMin: (m) => '~' + m + ' min',
         fontDec: 'Decrease font size',
         fontInc: 'Increase font size',
         themePaper: 'Paper',
@@ -630,22 +628,14 @@
         tocList.insertAdjacentElement('afterend', foldGroup);
       }
 
-      // Reading progress bar & estimated reading time footer (exclude SVG/MathML/chrome tokens)
-      const txtClone = mainScope.cloneNode(true);
-      txtClone.querySelectorAll('svg, script, style, .katex-mathml, .tbl-tools, .steps-bar').forEach(el => el.remove());
-      const rawTxt = txtClone.textContent || '';
-      const cjk = (rawTxt.match(/[\u4e00-\u9fff]/g) || []).length;
-      const latin = (rawTxt.replace(/[\u4e00-\u9fff]/g, ' ').match(/[A-Za-z0-9]+/g) || []).length;
-      const mins = Math.max(2, Math.round(cjk / 420 + latin / 220));
+      // Reading progress bar footer
       const foot = document.createElement('div');
       foot.className = 'toc-footer';
       const metaRow = document.createElement('div');
       metaRow.className = 'toc-meta-row';
       footerPos = document.createElement('span');
       footerPos.textContent = tocLinks.length ? ui.secProgress(1, tocLinks.length) : '';
-      const est = document.createElement('span');
-      est.textContent = ui.readMin(mins);
-      metaRow.append(footerPos, est);
+      metaRow.append(footerPos);
       const miniBar = document.createElement('div');
       miniBar.className = 'toc-mini-bar';
       miniFill = document.createElement('div');

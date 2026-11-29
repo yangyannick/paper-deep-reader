@@ -3,10 +3,13 @@
 **简体中文** | [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-4A7C7E.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/Version-v2.5-6B7F82.svg)](#工作流与目录结构)
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-Claude_Code_%7C_Codex_%7C_Cursor_%7C_Antigravity-B86B52.svg)](#快速开始)
-[![Output](https://img.shields.io/badge/Output-Single--File_Interactive_HTML-5E8C61.svg)](#效果预览)
+[![Output](https://img.shields.io/badge/Output-Offline_Single--File_HTML-5E8C61.svg)](#效果预览)
 
-一个面向科研论文深度精读的 Agent Skill。输入本地 PDF、arXiv、开放获取 DOI 或 Zotero 文献，将其转化为**可完全替代原文、又更易于读懂的单文件交互式 HTML 精读长文**——完整保留原文论证、公式、图表与附录，并按需配备原图逐框拆解、可悬停查符号的公式、步进推演流程图、定制交互实验与高亮批注工作台。
+**一个面向科研论文深度精读的 Agent Skill，把学术 PDF 变成可替代原文的离线交互式精读网页。**
+
+输入本地 PDF、arXiv、开放获取 DOI 或 Zotero 文献，自动逐页核对原文公式、图表与数据，生成单个双击即开的 HTML 长文——不省略细节、低幻觉，内置原图拆解、公式查符号、高亮批注与交互演示，让难啃的论文一眼读透。
 
 ---
 
@@ -15,23 +18,45 @@
 - **在线交互预览（GitHub Pages）**：[Vaswani et al. (2017) *Attention Is All You Need* 中文完整精读](https://yangyannick.github.io/paper-deep-reader/examples/vaswani-2017-attention-zh.html) · [English Version](https://yangyannick.github.io/paper-deep-reader/examples/vaswani-2017-attention-en.html)
 - **原论文对照（开放获取）**：[Vaswani et al. (2017), *Attention Is All You Need*（NeurIPS 2017 / `arXiv:1706.03762v7`，15 页完整版含注意力可视化附录）](https://arxiv.org/abs/1706.03762)
 
-示例基于 15 页完整版 `arXiv:1706.03762v7` 原生生成（含全部 5 幅原文图、4 张原文表与附录），中文单文件约 1.16 MB、英文单文件约 1.27 MB，双击即可在浏览器中打开；直接将 `arXiv:1706.03762` 交给 `$paper-deep-reader` 即可复现。
+示例基于 15 页完整版 `arXiv:1706.03762v7` 原生生成（完整包含全部 5 幅原文图、4 张原文表与附录），内置离线公式字体（中文单文件 `1.80 MB`、英文 `1.73 MB`），双击即可断网阅读；直接将 `arXiv:1706.03762` 交给 `$paper-deep-reader` 即可复现。
 
-| 刊物排版、核心速览与可点击全文全景图 | 公式驱动交互实验台与 5 步数值微例推演 |
+| 刊物排版、核心速览与右侧悬浮符号表 | 公式交互演示、原位符号悬停与划词高亮 |
 | :---: | :---: |
-| ![刊物排版与全文全景图](docs/images/preview-zh-hero.png) | ![交互实验台与数值微例步进](docs/images/preview-zh-interactive.png) |
-| **竖图左图右解、公式符号速查与三色划词批注** | **行内交互数据表（极值高亮）与 Morandi 矢量统计图** |
-| ![原图读图拆解、符号速查与批注](docs/images/preview-zh-reading-tools.png) | ![交互数据表与 Morandi 矢量统计图](docs/images/preview-zh-charts-table.png) |
+| ![刊物排版与右侧悬浮符号表](docs/images/preview-zh-hero.png) | ![公式交互演示与原位符号悬停](docs/images/preview-zh-interactive.png) |
+| **高清原图与右侧「📌 悬浮查看」读图指南** | **矢量统计图、页边旁注与交互数据表** |
+| ![高清原图与右侧悬浮读图指南](docs/images/preview-zh-reading-tools.png) | ![矢量统计图、页边旁注与交互数据表](docs/images/preview-zh-charts-table.png) |
+
+**三套阅读主题一键切换（暖纸 · 白底 · 深色，深色模式下打印自动还原为白底）**
+
+![暖纸、白底、深色三套阅读主题对比](docs/images/preview-zh-themes.png)
 
 ---
 
 ## 核心特性
 
-- **全篇无遗漏覆盖与逐页视觉核验**：优先选取最完整版本，全页转图逐页核对公式、表格与脚注，自动清点原文全部图表与附录并核查落点，既不编造数据也不静默漏图。
-- **高清原图配逐框读图指南**：定量统计图按 Morandi 风格重绘为清晰矢量图；复杂架构、实验通路等原图以 240 DPI 高清保留，并按流向逐框对照英文原标与图形符号（竖图左图右解、横图上图下解）。
-- **可点可演的机理图解与定制实验台**：提供可点击跳转的全文全景图、悬停预览/点击跳步的具象推演流程图（灯箱内同步可操作），以及基于论文显式公式构建的即时交互实验。
-- **公式符号速查与三色高亮批注**：公式原位悬停即看符号释义，支持置顶拖动的悬浮符号表、三色划词高亮、宽屏页边旁注与 Markdown 一键导出。
-- **全学科多源直读与单文件交付**：适配理工、生物医学、经济社科等各类论文，原生支持本地 PDF、arXiv、开放获取 DOI 与 Zotero 7+，输出单个自包含 HTML（浅/深双主题、纯净打印，支持纯断网归档）。
+- **完整忠实原文，尽量压低幻觉**：保留原文每一节、公式、图表、脚注与附录（次要大段可折叠），生成时逐页转图核对原论文内容，并自动清点原文图表与公式符号，尽量避免编造和漏讲。
+- **原图高清保留 + 悬浮对照拆解**：数据图重绘为清晰矢量图，架构图、实验通路等原图高清保留并配逐框读图指南；看大图时可点 **📌 悬浮查看** 把说明钉在右侧对照，放大灯箱内也支持边缩放边展开说明。
+- **公式悬停查符号，随时可开关**：鼠标悬停在公式上即可查看符号含义，顶栏提供一键开关（不想被打扰时随时关闭）；宽屏右侧还可展开不遮挡正文的悬浮符号表并实时检索。
+- **三套阅读主题 + 高亮批注工作台**：提供暖纸、白底、深色三套主题与字号调节，支持三色划词高亮、宽屏页边旁注、图框批注与 Markdown 一键导出（导出后可直接贴给 AI 继续追问）。
+- **图文拆解、折叠手算与交互演示各司其职**：静态机制图、默认折叠的小规模手算推演，以及基于论文公式实时计算的交互演示各司其职；只为真正难懂的地方做交互，拒绝套模板和无意义动效。
+- **多源直读 + 离线单文件 + 自动检查**：零插件支持本地 PDF、arXiv、开放获取 DOI 与 Zotero 7–10；默认内联离线 KaTeX 字体，双击单个 `.html` 即可断网打开；交付前自动做静态核查并在真实浏览器中打开截图检查排版与交互。
+
+---
+
+## 定位对比
+
+不同于只做摘要提炼、套壳教学或依赖本地服务的阅读工具，`paper-deep-reader` 面向的是**可替代原文 PDF 的离线交互精读工作台**：
+
+| 对比维度 | 摘要 / Markdown 笔记类 | 课程化 / 模板化 HTML 类 | 本地 Web 服务 / Bridge 类 | **paper-deep-reader** |
+| :--- | :---: | :---: | :---: | :--- |
+| **定位与完整度** | 提炼摘要或结构化笔记 | 改写为固定模块教学课 | 摘要 + 本地网页浏览 | **忠实覆盖全文、图表与附录，正文与辅读清晰分离** |
+| **阅读视觉与主题** | 纯文本 / 默认样式 | 单一或浅深双色 | 依赖前端框架服务 | **暖纸 / 白底 / 深色三套主题 + 深色打印还原纸面** |
+| **公式符号体验** | 文字罗列或静态术语表 | 静态公式拆解 | 基础公式渲染 | **公式悬停查符号 + 顶栏一键开关 + 右侧悬浮表 + 漏讲检查** |
+| **原图阅读与灯箱** | 无图或裸贴截图 | 偏手绘示意 SVG | 基础图片预览 | **高清原图逐框拆解 + 右侧悬浮对照 + 灯箱内同步看说明** |
+| **划词高亮与批注** | 依赖外部笔记软件 | 通常无内置批注 | 需常驻本地桥接进程 | **三色划词高亮 + 宽屏页边旁注 + Markdown 一键导出** |
+| **交互与手算辅助** | 无 | 固定题型 / 模板组件 | 少量脚本或 Jupyter | **按论文难点定制、基于公式实时计算，并与折叠手算分离** |
+| **部署与离线归档** | 纯文本文件 | 多依赖在线字体 CDN | 需启动本地 Web/Python 服务 | **默认内联离线 KaTeX，单个 HTML 双击即用、零服务端** |
+| **防幻觉与质检** | 无 | 无或仅文本检查 | 无 | **逐页转图核对原文 + 静态漏项检查 + 浏览器实测截图复核** |
 
 ---
 
@@ -57,8 +82,8 @@ git clone https://github.com/yangyannick/paper-deep-reader.git ~/.agents/skills/
 pip install -r requirements.txt
 ```
 
-- **核心依赖**：`pymupdf`、`matplotlib`、`numpy`、`pillow`（用于 PDF 渲染、原图优化与矢量统计图）。论文拉取脚本 `scripts/fetch_paper.py` 仅使用 Python 标准库，无额外依赖。
-- **可选质检环境**：Node.js（用于 `node --check` 校验内联 JS 语法）及本机 Chrome / Chromium / Edge（自动探测，用于 1440px 无头截图审查与 DOM 几何体检）。
+- **核心依赖**：`pymupdf`、`matplotlib`、`numpy`、`pillow`（用于 PDF 渲染、原图裁切与矢量统计图）。论文拉取脚本 `scripts/fetch_paper.py` 仅使用 Python 标准库，无额外依赖。
+- **可选质检环境**：Node.js（用于 `node --check` 校验内联 JS 语法）及本机 Chrome / Chromium / Edge（自动探测，用于在浏览器中实际打开页面做交互点击测试与整页截图检查）。
 
 ---
 
@@ -66,7 +91,7 @@ pip install -r requirements.txt
 
 | 输入方式 | 额外插件 | 说明 |
 | :--- | :---: | :--- |
-| **本地 PDF**（`path/to/paper.pdf`） | 不需要 | 默认入口，离线可用，全页渲染并逐页视觉核验内容。 |
+| **本地 PDF**（`path/to/paper.pdf`） | 不需要 | 默认离线入口，全页转 150 DPI 核验图并提取原文图表清单。 |
 | **arXiv ID / 链接**（`1706.03762` 等） | 不需要 | 内置 `scripts/fetch_paper.py` 自动拉取元数据并下载完整版 PDF。 |
 | **开放获取 DOI**（`10.1051/...`） | 不需要 | 查 Crossref 书目信息，并依次从 OpenAlex、Europe PMC、Semantic Scholar、可选 Unpaywall 获取合法 OA PDF。 |
 | **付费墙 DOI**（`10.1109/...`） | 不需要 | 仅保存书目元数据并停下提示提供本地 PDF 或 Zotero 条目（退出码 `2`），不凭摘要硬编，也不调用灰色源。 |
@@ -85,7 +110,7 @@ pip install -r requirements.txt
 
 **2. 开放获取 DOI（按需补充侧重点）**
 ```text
-使用 $paper-deep-reader 精读 DOI 10.1051/0004-6361/201629565（Dysco），重点拆解量化抖动误差公式并配交互式参数对比实验。
+使用 $paper-deep-reader 精读 DOI 10.1051/0004-6361/201629565（Dysco），重点拆解量化抖动误差公式并配交互式参数对比演示。
 ```
 
 **3. 跨学科论文（社科 / 生物医学 / 物理实验等）**
@@ -98,9 +123,9 @@ pip install -r requirements.txt
 使用 $paper-deep-reader 读取我 Zotero 里的《Attention Is All You Need》，结合我的已有笔记，并在文末分析迁移到长序列时序建模时的瓶颈与适配方向。
 ```
 
-**5. 输出全英文或 100% 断网离线版**
+**5. 输出全英文版**
 ```text
-Use $paper-deep-reader on arXiv:1706.03762 and write the entire standalone interactive HTML monograph in English with --offline-katex enabled.
+Use $paper-deep-reader on arXiv:1706.03762 and write the entire standalone interactive HTML monograph in English.
 ```
 
 ### 独立运行内置脚本（CLI）
@@ -114,14 +139,15 @@ python scripts/fetch_paper.py --zotero-query "Attention Is All You Need" --out .
 # 2. 提取全文、页索引、原文图表清单（source_inventory.json）与全页 150 DPI 核验图
 python scripts/extract_pdf.py --pdf ./temp/demo/paper.pdf --out ./temp/demo
 
-# 3. 组装单文件 HTML（支持内联矢量 SVG、自动压缩原图，以及 --offline-katex 纯断网归档）
+# 3. 组装单文件 HTML（默认内联本地离线 KaTeX；仅需网页托管瘦身时可加 --cdn-katex）
 python scripts/assemble_html.py --title "Demo" --body ./temp/demo/body.html --out ./temp/demo/out.html \
-  --svg SVG_PLOT1=./temp/demo/plot1.svg --img IMG_FIG1=./temp/demo/crops/fig1.png --offline-katex
+  --frag WIDGET_1=./temp/demo/widget_1.html --svg SVG_PLOT1=./temp/demo/plot1.svg \
+  --img IMG_FIG1=./temp/demo/crops/fig1.png --extra-js ./temp/demo/widget_1.js
 
-# 4. 运行静态质检与原文图表覆盖核查（KaTeX、重复 ID、步进/视图绑定、JS 语法、data-src 覆盖）
-python scripts/qa_static.py examples/vaswani-2017-attention-zh.html --inventory ./temp/demo/source_inventory.json --strict-cliches
+# 4. 静态检查（KaTeX、重复 ID、交互绑定、原文图表覆盖、公式符号遗漏检查、JS 语法）
+python scripts/qa_static.py examples/vaswani-2017-attention-zh.html --inventory ./temp/demo/source_inventory.json
 
-# 5. 捕获 1440px 浏览器整页切片并运行 DOM 几何/运行时自动体检
+# 5. 无头浏览器整页截图、交互点击测试与排版检查
 python scripts/qa_browser_shots.py --html examples/vaswani-2017-attention-zh.html --out ./temp/demo/qa_shots
 ```
 
@@ -129,31 +155,32 @@ python scripts/qa_browser_shots.py --html examples/vaswani-2017-attention-zh.htm
 
 ## 工作流与目录结构
 
-整体按四步推进：**① 全页视觉核对与图表清点** → **② 忠实正文编撰与按需辅读撰写** → **③ 原图拆解、统计图重绘、交互图示与单文件组装** → **④ 图表覆盖与 1440px 浏览器双层质检**。
+整体按四步推进：**① 逐页核对原论文与盘点图表** → **② 忠实正文编撰与难点辅读设计** → **③ 原图拆解、矢量绘图、交互演示与单文件组装** → **④ 静态漏项检查 + 浏览器实际打开截图复核**。
 
 ```text
 paper-deep-reader/
-├── SKILL.md                           # v2.0 总控工作流（原文层/辅读层原则、输入适配与双层 QA）
+├── SKILL.md                           # v2.5 主工作流（原文/辅读分离、难点诊断、模块化生成与双层质检）
 ├── agents/
 │   └── openai.yaml                    # Codex 显式调用配置
 ├── assets/
-│   ├── theme-morandi.css              # Warm Paper 浅色 / Midnight Slate 深色、弹性网格、图文并排拆解与纯净打印样式
-│   ├── widgets.js                     # 声明式步进卡片联动/视图切换/公式符号悬停/悬浮符号表/三色高亮批注/表格/灯箱引擎
-│   └── morandi-academic.mplstyle      # 配色统一的 Matplotlib 学术样式
+│   ├── theme-morandi.css              # 暖纸/白底/深色三套主题、弹性排版、悬浮轨与深色打印还原样式
+│   ├── widgets.js                     # 悬停提示开关、悬浮符号表与图解、高亮旁注、交互表、步进与缩放灯箱
+│   ├── morandi-academic.mplstyle      # 配色统一的 Matplotlib 学术样式
+│   └── katex/                         # 精简离线 WOFF2 KaTeX 字体与脚本（默认内联）
 ├── references/
-│   ├── academic-writing-guide.md      # 原文层/辅读层架构、障碍→辅读对照表、跨学科具象推演与跨语言学术表达规范
-│   ├── diagram-and-layout-guide.md    # 7 类图呈现形式、路径锚定读图指南、自由交互 UX 契约与原生类速查
-│   └── plotting-guide.md              # 视觉论证优先、重绘 vs 裁剪对齐规则与 8 项绘图自检
+│   ├── academic-writing-guide.md      # 正文/辅读分离、符号交代完整度、折叠手算与跨学科写作规范
+│   ├── diagram-and-layout-guide.md    # 读图指南、交互演示准入标准与组件样式速查
+│   └── plotting-guide.md              # 统计图重绘 vs 原图裁剪规则与绘图自检清单
 ├── scripts/
 │   ├── fetch_paper.py                 # 零依赖拉取器（arXiv / OA DOI / PDF URL / Zotero 7+）
-│   ├── extract_pdf.py                 # PyMuPDF 文本提取、全页 150 DPI 核验图与原文图表清单（source_inventory.json）
-│   ├── assemble_html.py               # 单文件 HTML 组装器（SVG/原图内联压缩、ID 隔离与 --offline-katex）
-│   ├── qa_static.py                   # 静态质检脚本（公式、ID、交互绑定、data-src 覆盖核查、套话、node --check）
-│   └── qa_browser_shots.py            # 跨平台无头浏览器 1440px 截图切片与 DOM 几何/运行时体检
-├── docs/images/                       # README 中英文双版展示截图
+│   ├── extract_pdf.py                 # PyMuPDF 文本提取、150 DPI 核验图与原文图表清单
+│   ├── assemble_html.py               # 单文件 HTML 组装器（组件拼装、图文内联、默认离线 KaTeX）
+│   ├── qa_static.py                   # 静态检查（公式、ID、交互绑定、图表与公式符号覆盖、JS 语法）
+│   └── qa_browser_shots.py            # 无头浏览器 1440px 截图、点击交互测试与排版异常检查
+├── docs/images/                       # README 中英文展示截图与三主题对比图
 ├── examples/
-│   ├── vaswani-2017-attention-zh.html # 中文完整单文件 HTML 示例（Attention Is All You Need, arXiv v7）
-│   └── vaswani-2017-attention-en.html # English standalone HTML demo (Attention Is All You Need, arXiv v7)
+│   ├── vaswani-2017-attention-zh.html # 中文离线单文件 HTML 示例（Attention Is All You Need, arXiv v7）
+│   └── vaswani-2017-attention-en.html # English offline standalone HTML demo (Attention Is All You Need, arXiv v7)
 ├── requirements.txt
 ├── README.md                          # 简体中文文档（默认）
 ├── README.en.md                       # English documentation
@@ -165,18 +192,18 @@ paper-deep-reader/
 ## 常见问题
 
 - **为什么某些 DOI 会返回 `PAYWALL_OR_NO_OA_PDF`？**  
-  IEEE、Elsevier、Springer 等订阅制期刊不通过公开接口提供全文 PDF。`fetch_paper.py` 只查询合法开放获取源，不会接入灰色镜像，也不允许模型仅靠摘要推测公式和实验数据；遇到此类论文直接传本地 PDF 或从 Zotero 读取即可。设置环境变量 `UNPAYWALL_EMAIL=you@example.com` 可额外启用 Unpaywall 检索机构库与作者预印本。
+  订阅制期刊不通过公开接口提供全文 PDF。`fetch_paper.py` 只查询合法开放获取源，不会接入灰色镜像，也不允许模型仅靠摘要推测公式和数据；遇到此类论文直接传本地 PDF 或从 Zotero 读取即可。设置 `UNPAYWALL_EMAIL=you@example.com` 可额外启用 Unpaywall 检索机构库与作者预印本。
 - **如何开启 Zotero 7+ 本地 API？**  
-  打开 Zotero（7 / 8 / 9 / 10 通用）→ **设置 → 高级 → 常规** → 勾选「允许此计算机上的其他应用程序与 Zotero 通信」。脚本通过 `/file` 接口自动解析真实磁盘路径，即使你把 Zotero 数据目录迁到了自定义位置也无需额外传参。
-- **生成的 HTML 完全离线也能看吗？**  
-  默认模式已将全部样式、交互引擎、原始数据表、矢量图表与原图裁剪全部内联进单个 `.html` 文件（纯矢量论文通常约 `250–500 KB`，含多张高清原图裁剪的长篇论文约 `1–2 MB`；仅公式字体默认走 KaTeX CDN）。若需在纯断网环境完整渲染公式，组装时附加 `--offline-katex` 即可自动缓存并内联 WOFF2 精简版 KaTeX。
+  打开 Zotero（7 / 8 / 9 / 10 通用）→ **设置 → 高级 → 常规** → 勾选「允许此计算机上的其他应用程序与 Zotero 通信」。脚本通过 `/file` 接口自动解析真实磁盘路径，即使自定义了数据目录也无需额外传参。
+- **生成的 HTML 完全断网也能看吗？**  
+  **默认即 100% 离线可用**。样式、交互脚本、矢量图、高清原图与精简版 KaTeX 字体全部打包在单个 `.html` 文件内，双击直接打开，不依赖本地进程或外网 CDN。仅当你要托管到网页且希望进一步缩小文件体积时，组装时传入 `--cdn-katex` 即可。
 
 ---
 
 ## 致谢与开源协议
 
-本仓库全部模板、样式表、脚本与规范文档均基于 [MIT License](LICENSE) 从零编写，设计思路借鉴了开源社区的若干优秀实践：
-- 矢量机制图、高亮联动、步进回放、同坐标对照与划词批注交互理念受 [`visual-explainer`](https://github.com/nicobailon/visual-explainer)（MIT）启发；
-- 具象微算例、组件作用评估与证据边界审查受学术论文深度 X-ray 精读工作流启发；
+本仓库全部模板、样式表、脚本与规范文档均基于 [MIT License](LICENSE) 从零编写，部分设计思路受以下开源项目启发：
+- 矢量机制图、联动高亮、步进回放与划词交互理念受 [`visual-explainer`](https://github.com/nicobailon/visual-explainer)（MIT）启发；
+- 具象微算例与证据边界核查受学术论文深度 X-ray 精读工作流启发；
 - 统计图“视觉论证优先 + 渲染—目视自检—修正”闭环受学术绘图工作流启发；
 - 本地文献库联动兼容 Zotero 7+ Local API 与 [`zotero-mcp`](https://github.com/54yyyu/zotero-mcp)（MIT）。
