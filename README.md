@@ -9,7 +9,7 @@
 
 **一个面向科研论文深度精读的 Agent Skill，把学术论文变成可替代原文的离线交互式精读网页。**
 
-输入本地 PDF、arXiv、开放获取 DOI、Zotero 文献或论文初稿目录（Markdown / LaTeX + 配图），自动对照原文核查公式、图表与数据，生成单个双击即开的 HTML 长文——不省略细节、低幻觉，内置原图拆解、公式查符号、高亮批注与交互演示，让难啃的论文一眼读透。
+输入本地 PDF、arXiv、开放获取 DOI、Zotero 文献或 Markdown / LaTeX 文稿，自动对照原文核查公式、图表与数据，生成单个双击即开的 HTML 长文——不省略细节、低幻觉，内置原图拆解、公式查符号、高亮批注与交互演示，让难啃的论文一眼读透。
 
 ---
 
@@ -96,7 +96,7 @@ pip install -r requirements.txt
 | **开放获取 DOI**（`10.1051/...`） | 不需要 | 查 Crossref 书目信息，并依次从 OpenAlex、Europe PMC、Semantic Scholar、可选 Unpaywall 获取合法 OA PDF。 |
 | **付费墙 DOI**（`10.1109/...`） | 不需要 | 仅保存书目元数据并停下提示提供本地 PDF 或 Zotero 条目（退出码 `2`），不凭摘要硬编，也不调用灰色源。 |
 | **Zotero 7+ 本地文献库** | 不需要 | 兼容 Zotero 7 / 8 / 9 / 10，直连本地 API（`127.0.0.1:23119`），自动读取元数据、笔记并定位本地 PDF（含自定义数据目录）。若已装 `zotero-cli` / `zotero-mcp` 也可直接复用。 |
-| **论文初稿 / 源码目录**（`Markdown / LaTeX + 配图`） | 不需要 | 尚未编译为 PDF 的论文草稿或开源论文目录同样适用，直接读取正文与配图（PNG / SVG）生成精读网页，还可顺带核查初稿中的符号遗漏与图文数据口径偏差。 |
+| **Markdown / LaTeX 文稿** | 不需要 | 单篇文稿或带配图（PNG / SVG）的论文目录均可直接读取，无需先编译 PDF，还能顺带核查符号遗漏与图文数据口径偏差。 |
 
 ---
 
@@ -124,9 +124,9 @@ pip install -r requirements.txt
 使用 $paper-deep-reader 读取我 Zotero 里的《Attention Is All You Need》，结合我的已有笔记，并在文末分析迁移到长序列时序建模时的瓶颈与适配方向。
 ```
 
-**5. 审阅论文初稿（Markdown / LaTeX 目录，无需 PDF）**
+**5. 精读 Markdown / LaTeX 论文文稿（无需 PDF）**
 ```text
-使用 $paper-deep-reader 读取 ./docs/paper 下的论文初稿与配图，生成精读 HTML，并核对全文符号与图文数据口径是否一致。
+使用 $paper-deep-reader 读取 ./docs/paper 下的论文文稿与配图，生成精读 HTML，并核对全文符号与图文数据口径是否一致。
 ```
 
 **6. 输出全英文版**
