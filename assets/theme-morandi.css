@@ -2290,12 +2290,28 @@ table td.col-l { text-align: left; }
   box-shadow: var(--shadow-pop);
 }
 
-/* Symmetric Fluid 3-Column Rails (>= 1240px) + Auto-Reclaim Right Margin Rail on Collapsed TOC */
+/* Symmetric Fluid 3-Column Rails (>= 1240px) + Centered Collapsed TOC */
 .margin-rail {
   display: none;
   position: relative;
   min-width: 0;
   align-self: stretch;
+}
+@media (min-width: 1025px) {
+  html.is-toc-collapsed .sidebar { display: none; }
+}
+@media (min-width: 1025px) and (max-width: 1239px) {
+  html.is-toc-collapsed .page-shell {
+    max-width: 880px;
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: center;
+  }
+  html.is-toc-collapsed .page-shell:has(.margin-rail > *) {
+    max-width: 1120px;
+    grid-template-columns: minmax(0, 820px) 228px;
+    gap: 1.75rem;
+  }
+  html.is-toc-collapsed .page-shell:has(.margin-rail > *) .margin-rail { display: block; }
 }
 @media (min-width: 1240px) {
   .masthead-inner { max-width: 1440px; padding-inline: 1.25rem; }
@@ -2306,6 +2322,11 @@ table td.col-l { text-align: left; }
     gap: 1.55rem;
   }
   .margin-rail { display: block; }
+  html.is-toc-collapsed .page-shell {
+    grid-template-columns: minmax(204px, 1fr) minmax(0, 820px) minmax(204px, 1fr);
+  }
+  html.is-toc-collapsed .article-main { grid-column: 2; }
+  html.is-toc-collapsed .margin-rail { grid-column: 3; }
 }
 @media (min-width: 1380px) {
   .masthead-inner { max-width: 1440px; padding-inline: 1.4rem; }
@@ -2315,16 +2336,9 @@ table td.col-l { text-align: left; }
     grid-template-columns: minmax(220px, 1fr) minmax(0, 820px) minmax(220px, 1fr);
     gap: 1.8rem;
   }
-}
-@media (min-width: 1025px) {
-  html.is-toc-collapsed .sidebar { display: none; }
   html.is-toc-collapsed .page-shell {
-    max-width: 1180px;
-    grid-template-columns: minmax(0, 840px) 228px;
-    gap: 1.9rem;
-    justify-content: center;
+    grid-template-columns: minmax(220px, 1fr) minmax(0, 860px) minmax(220px, 1fr);
   }
-  html.is-toc-collapsed .margin-rail { display: block; }
 }
 mark.pdr-hl, .pdr-hl-katex {
   background: rgba(38, 88, 103, 0.12);
