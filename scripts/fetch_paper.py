@@ -10,8 +10,9 @@ Usage:
   python scripts/fetch_paper.py --source <arXiv_ID> --out temp/task
   python scripts/fetch_paper.py --source https://arxiv.org/abs/<arXiv_ID> --out temp/task
   python scripts/fetch_paper.py --source <DOI> --out temp/task
+  python scripts/fetch_paper.py --source "zotero://open-pdf/library/items/<KEY>?page=1" --out temp/task
   python scripts/fetch_paper.py --zotero-query "<paper title>" --out temp/task
-  python scripts/fetch_paper.py --zotero-key <ITEM_KEY> --out temp/task
+  python scripts/fetch_paper.py --zotero-key <ITEM_OR_ATTACHMENT_KEY> --out temp/task
 """
 from __future__ import annotations
 
@@ -387,30 +388,221 @@ class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def file_uri_to_path(uri: str) -> Path | None:
-    parsed = urllib.parse.urlparse(uri)
-    if parsed.scheme.lower() != "file":
+# Local Zotero API requests must always bypass system/env HTTP proxies (Clash, V2Ray, corporate proxies, etc.).
+_LOCAL_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+_LOCAL_NO_REDIRECT_OPENER = urllib.request.build_opener(
+    urllib.request.ProxyHandler({}),
+    _NoRedirectHandler,
+)
+
+ZOTERO_URI_RE = re.compile(
+    r"^zotero://(?:open-pdf|select)/(library|users/[^/?#]+|groups/(\d+))/items/([A-Za-z0-9]+)",
+    re.IGNORECASE,
+)
+
+
+def parse_zotero_uri(raw: str) -> tuple[str, str] | None:
+    """Parse a zotero://open-pdf/... or zotero://select/... URI into (scope, item_key)."""
+    m = ZOTERO_URI_RE.match((raw or "").strip())
+    if not m:
         return None
-    raw_path = urllib.parse.unquote(parsed.path or "")
-    # Windows file:///D:/path -> D:/path
-    if re.match(r"^/[A-Za-z]:/", raw_path):
-        raw_path = raw_path[1:]
-    # UNC path file://server/share/path
-    if parsed.netloc and parsed.netloc.lower() != "localhost":
-        raw_path = f"//{parsed.netloc}{raw_path}"
-    p = Path(raw_path)
-    return p if p.exists() and p.is_file() else None
+    group_id = m.group(2)
+    key = m.group(3)
+    scope = f"groups/{group_id}" if group_id else "users/0"
+    return scope, key
+
+
+def local_http_get_json(url: str, timeout: int = 8) -> tuple[int, Any | None, str]:
+    """GET JSON from local Zotero API bypassing system proxies; returns (status, data, detail)."""
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept": "application/json",
+        },
+    )
+    try:
+        with _LOCAL_OPENER.open(req, timeout=timeout) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+            return resp.status, json.loads(raw), ""
+    except urllib.error.HTTPError as e:
+        detail = ""
+        try:
+            detail = e.read().decode("utf-8", errors="replace")[:200].strip()
+        except Exception:
+            pass
+        return e.code, None, detail
+    except Exception as e:
+        return 0, None, str(e)
+
+
+def _is_wsl() -> bool:
+    if os.name != "posix":
+        return False
+    try:
+        return "microsoft" in Path("/proc/version").read_text(encoding="utf-8", errors="ignore").lower()
+    except Exception:
+        return False
+
+
+def _wsl_host_ip() -> str | None:
+    try:
+        for line in Path("/etc/resolv.conf").read_text(encoding="utf-8", errors="ignore").splitlines():
+            m = re.match(r"^\s*nameserver\s+(\d+\.\d+\.\d+\.\d+)\s*$", line)
+            if m and not m.group(1).startswith("127."):
+                return m.group(1)
+    except Exception:
+        pass
+    return None
+
+
+def discover_zotero_prefs() -> dict[str, Any]:
+    """Best-effort read-only discovery of local Zotero port, dataDir, and baseAttachmentPath from prefs.js."""
+    info: dict[str, Any] = {
+        "port": None,
+        "data_dir": None,
+        "base_attachment_dir": None,
+        "local_api_enabled": None,
+    }
+    home = Path.home()
+    roots: list[Path] = []
+    appdata = os.environ.get("APPDATA")
+    if appdata:
+        roots.append(Path(appdata) / "Zotero" / "Zotero" / "Profiles")
+    roots.extend(
+        [
+            home / "Library" / "Application Support" / "Zotero" / "Profiles",
+            home / ".zotero" / "zotero",
+            home / ".var" / "app" / "org.zotero.Zotero" / "data" / "zotero",
+        ]
+    )
+    prefs_files: list[Path] = []
+    for r in roots:
+        try:
+            if r.exists():
+                prefs_files.extend(p for p in r.glob("*/prefs.js") if p.is_file())
+        except Exception:
+            continue
+    if not prefs_files:
+        return info
+    prefs_files.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    try:
+        txt = prefs_files[0].read_text(encoding="utf-8", errors="replace")
+    except Exception:
+        return info
+
+    def _read_pref(pref_name: str) -> Any:
+        m = re.search(rf'user_pref\(\s*"{re.escape(pref_name)}"\s*,\s*(.+?)\s*\)\s*;', txt)
+        if not m:
+            return None
+        try:
+            return json.loads(m.group(1))
+        except Exception:
+            return None
+
+    port_val = _read_pref("extensions.zotero.httpServer.port")
+    if isinstance(port_val, int) and 1 <= port_val <= 65535:
+        info["port"] = port_val
+    use_data_dir = _read_pref("extensions.zotero.useDataDir")
+    data_dir_val = _read_pref("extensions.zotero.dataDir")
+    if isinstance(data_dir_val, str) and data_dir_val.strip() and use_data_dir is not False:
+        info["data_dir"] = Path(data_dir_val.strip()).expanduser()
+    base_att_val = _read_pref("extensions.zotero.baseAttachmentPath")
+    if isinstance(base_att_val, str) and base_att_val.strip():
+        info["base_attachment_dir"] = Path(base_att_val.strip()).expanduser()
+    enabled_val = _read_pref("extensions.zotero.httpServer.localAPI.enabled")
+    if isinstance(enabled_val, bool):
+        info["local_api_enabled"] = enabled_val
+    return info
+
+
+def normalize_zotero_api_root(raw: str) -> str:
+    """Normalize user-provided Zotero local URL into http(s)://host:port/api."""
+    s = raw.strip().rstrip("/")
+    if not re.match(r"^https?://", s, re.IGNORECASE):
+        s = "http://" + s
+    s = re.sub(r"/(?:users/[^/]+|groups/\d+)$", "", s, flags=re.IGNORECASE)
+    if not s.lower().endswith("/api"):
+        s = s + "/api"
+    return s
+
+
+def probe_zotero_api(explicit_url: str | None, prefs: dict[str, Any]) -> tuple[str | None, int, list[str]]:
+    """Find a reachable Zotero 7+ local API root (bypassing proxies). Returns (api_root, status, tried)."""
+    candidates: list[str] = []
+    if explicit_url and explicit_url.strip():
+        candidates.append(normalize_zotero_api_root(explicit_url))
+    else:
+        ports: list[int] = []
+        if isinstance(prefs.get("port"), int):
+            ports.append(prefs["port"])
+        if 23119 not in ports:
+            ports.append(23119)
+        hosts = ["127.0.0.1", "localhost"]
+        if _is_wsl():
+            wip = _wsl_host_ip()
+            if wip:
+                hosts.append(wip)
+        for port in ports:
+            for host in hosts:
+                cand = f"http://{host}:{port}/api"
+                if cand not in candidates:
+                    candidates.append(cand)
+
+    tried: list[str] = []
+    for api_root in candidates:
+        tried.append(api_root)
+        status, _, _ = local_http_get_json(f"{api_root}/users/0/items?limit=1", timeout=4)
+        if status == 200:
+            return api_root, 200, tried
+        if status == 403:
+            return api_root, 403, tried
+    return None, 0, tried
+
+
+def file_uri_to_path(uri: str) -> Path | None:
+    def _parse_one(raw_uri: str) -> Path | None:
+        parsed = urllib.parse.urlparse(raw_uri)
+        if parsed.scheme.lower() != "file":
+            return None
+        raw_path = urllib.parse.unquote(parsed.path or "")
+        # Windows file:///D:/path or file://localhost/D:/path -> D:/path
+        if re.match(r"^/[A-Za-z]:/", raw_path):
+            raw_path = raw_path[1:]
+        # UNC path file://server/share/path
+        if parsed.netloc and parsed.netloc.lower() != "localhost":
+            raw_path = f"//{parsed.netloc}{raw_path}"
+        p = Path(raw_path)
+        if p.exists() and p.is_file():
+            return p
+        # WSL translating Windows drive path D:/... -> /mnt/d/...
+        m_win = re.match(r"^([A-Za-z]):/(.*)$", raw_path)
+        if m_win and os.name == "posix":
+            wsl_p = Path(f"/mnt/{m_win.group(1).lower()}/{m_win.group(2)}")
+            if wsl_p.exists() and wsl_p.is_file():
+                return wsl_p
+        return None
+
+    res = _parse_one(uri)
+    if res is not None:
+        return res
+    try:
+        fixed = uri.encode("latin-1").decode("utf-8")
+        if fixed != uri:
+            return _parse_one(fixed)
+    except Exception:
+        pass
+    return None
 
 
 def resolve_zotero_file_api(base: str, att_key: str, out_dir: Path) -> Path | None:
-    """Resolve local PDF path via Zotero 7+ /items/<key>/file endpoint (works for custom data dirs)."""
+    """Resolve local PDF path via Zotero 7+ /items/<key>/file endpoint (works for custom data & linked dirs)."""
     if not att_key:
         return None
     url = f"{base}/items/{urllib.parse.quote(att_key)}/file"
-    opener = urllib.request.build_opener(_NoRedirectHandler)
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
-        with opener.open(req, timeout=10) as resp:
+        with _LOCAL_NO_REDIRECT_OPENER.open(req, timeout=10) as resp:
             data = resp.read()
             if is_valid_pdf_bytes(data):
                 dest = out_dir / f"zotero_{slugify(att_key)}.pdf"
@@ -427,20 +619,53 @@ def resolve_zotero_file_api(base: str, att_key: str, out_dir: Path) -> Path | No
     return None
 
 
+def _is_pdf_attachment(att_data: dict[str, Any]) -> bool:
+    if att_data.get("itemType") != "attachment":
+        return False
+    if (att_data.get("contentType") or "").lower() == "application/pdf":
+        return True
+    fname = (att_data.get("filename") or att_data.get("path") or "").lower()
+    return fname.endswith(".pdf")
+
+
 def resolve_zotero_attachment_pdf(
-    base: str, att_data: dict[str, Any], att_key: str, zotero_dir: Path, out_dir: Path
+    base: str,
+    att_data: dict[str, Any],
+    att_key: str,
+    zotero_dirs: list[Path],
+    base_attachment_dir: Path | None,
+    out_dir: Path,
 ) -> Path | None:
     via_api = resolve_zotero_file_api(base, att_key, out_dir)
     if via_api is not None:
         return via_api
     link_mode = att_data.get("linkMode", "")
-    raw_path = att_data.get("path", "") or ""
+    raw_path = (att_data.get("path") or "").strip()
     if link_mode == "linked_file" and raw_path:
-        p = Path(raw_path.replace("attachments:", "")).expanduser()
-        if p.exists() and p.is_file():
-            return p
-    storage_dir = zotero_dir / "storage" / att_key
-    if storage_dir.exists():
+        if raw_path.startswith("attachments:"):
+            rel = raw_path[len("attachments:") :].lstrip("/\\")
+            if base_attachment_dir is not None:
+                cand = base_attachment_dir / rel
+                if cand.exists() and cand.is_file():
+                    return cand
+            p = Path(rel).expanduser()
+            if p.exists() and p.is_file():
+                return p
+        else:
+            p = Path(raw_path).expanduser()
+            if p.exists() and p.is_file():
+                return p
+    fname = (att_data.get("filename") or "").strip()
+    if not fname and raw_path.startswith("storage:"):
+        fname = raw_path[len("storage:") :].strip()
+    for zdir in zotero_dirs:
+        storage_dir = zdir / "storage" / att_key
+        if not storage_dir.exists():
+            continue
+        if fname:
+            exact = storage_dir / fname
+            if exact.exists() and exact.is_file():
+                return exact
         pdfs = sorted(storage_dir.glob("*.pdf"))
         if pdfs:
             return pdfs[0]
@@ -451,18 +676,56 @@ def handle_zotero_local(
     out_dir: Path,
     zotero_key: str | None,
     zotero_query: str | None,
-    zotero_dir: Path,
+    zotero_dir: Path | None,
+    zotero_url: str | None = None,
+    zotero_group: str | None = None,
 ) -> int:
-    base = "http://127.0.0.1:23119/api/users/0"
+    scope = f"groups/{zotero_group}" if zotero_group else "users/0"
+    if zotero_key:
+        parsed_uri = parse_zotero_uri(zotero_key)
+        if parsed_uri is not None:
+            scope, zotero_key = parsed_uri
+
+    prefs = discover_zotero_prefs()
+    api_root, status, tried = probe_zotero_api(zotero_url, prefs)
+    if status == 403:
+        print(
+            f"ZOTERO_LOCAL_API_DISABLED | Zotero is running at {api_root}, but Local API is disabled. "
+            "Enable Settings -> Advanced -> 'Allow other applications on this computer to communicate with Zotero'."
+        )
+        return 3
+    if not api_root:
+        print(
+            f"ZOTERO_UNREACHABLE | Could not connect to Zotero 7+ local API (tried: {', '.join(tried)}). "
+            "Start Zotero 7+ with Local API enabled, or pass --zotero-url / ZOTERO_LOCAL_URL if using a custom port."
+        )
+        return 3
+
+    base = f"{api_root}/{scope}"
     item: dict[str, Any] | None = None
     if zotero_key:
-        res = http_get_json(f"{base}/items/{urllib.parse.quote(zotero_key)}", timeout=8)
-        if isinstance(res, dict) and "data" in res:
+        st, res, _ = local_http_get_json(f"{base}/items/{urllib.parse.quote(zotero_key)}", timeout=8)
+        if st == 200 and isinstance(res, dict) and "data" in res:
             item = res
+        elif st == 404 and scope == "users/0":
+            # Auto-fallback across Zotero group libraries if caller passed a bare group item key
+            gst, groups, _ = local_http_get_json(f"{api_root}/users/0/groups", timeout=6)
+            if gst == 200 and isinstance(groups, list):
+                for grp in groups:
+                    gid = grp.get("id")
+                    if gid is None:
+                        continue
+                    cand_base = f"{api_root}/groups/{gid}"
+                    st2, res2, _ = local_http_get_json(f"{cand_base}/items/{urllib.parse.quote(zotero_key)}", timeout=6)
+                    if st2 == 200 and isinstance(res2, dict) and "data" in res2:
+                        base = cand_base
+                        scope = f"groups/{gid}"
+                        item = res2
+                        break
     elif zotero_query:
         q = urllib.parse.urlencode({"q": zotero_query, "itemType": "-attachment", "limit": 10})
-        res = http_get_json(f"{base}/items?{q}", timeout=8)
-        if isinstance(res, list) and res:
+        st, res, _ = local_http_get_json(f"{base}/items?{q}", timeout=8)
+        if st == 200 and isinstance(res, list) and res:
             item = res[0]
             if len(res) > 1:
                 print(
@@ -470,32 +733,96 @@ def handle_zotero_local(
                     f"using top hit key={item.get('key')} title={item.get('data', {}).get('title', '')!r}"
                 )
     else:
-        print("ZOTERO_ERROR: Provide --zotero-key or --zotero-query.")
+        print("ZOTERO_ERROR: Provide --zotero-key, --zotero-query, or a zotero:// URI.")
         return 1
 
     if item is None:
+        target = zotero_key or zotero_query or ""
         print(
-            "ZOTERO_LOCAL_UNREACHABLE_OR_NOT_FOUND | "
-            "Make sure Zotero 7+ is running and 'Allow other applications on this computer "
-            "to communicate with Zotero' is enabled in Settings -> Advanced, or pass a local PDF."
+            f"ZOTERO_NOT_FOUND | Connected to Zotero local API at {api_root}, "
+            f"but no item matched {target!r} in {scope}."
         )
         return 3
 
-    key = item.get("key") or ""
-    d = item.get("data") or {}
-    children = http_get_json(f"{base}/items/{urllib.parse.quote(key)}/children", timeout=8) or []
+    # Build deduplicated fallback data directories: explicit --zotero-dir > prefs.js dataDir > ~/Zotero
+    zotero_dirs: list[Path] = []
+    for cand_dir in (zotero_dir, prefs.get("data_dir"), Path.home() / "Zotero"):
+        if isinstance(cand_dir, Path) and cand_dir not in zotero_dirs:
+            zotero_dirs.append(cand_dir)
+    base_att_dir = prefs.get("base_attachment_dir") if isinstance(prefs.get("base_attachment_dir"), Path) else None
 
+    # Handle attachment / note / annotation keys seamlessly by resolving parent item metadata
+    requested_att_key: str | None = None
     pdf_src: Path | None = None
+    item_data = item.get("data") or {}
+    item_type = item_data.get("itemType", "")
+
+    if item_type in ("note", "annotation") and item_data.get("parentItem"):
+        for _ in range(2):
+            p_key = (item.get("data") or {}).get("parentItem")
+            if not p_key:
+                break
+            st_p, p_res, _ = local_http_get_json(f"{base}/items/{urllib.parse.quote(p_key)}", timeout=8)
+            if st_p == 200 and isinstance(p_res, dict) and "data" in p_res:
+                item = p_res
+                item_data = item.get("data") or {}
+                item_type = item_data.get("itemType", "")
+                if item_type not in ("note", "annotation"):
+                    break
+
+    if item_type == "attachment":
+        requested_att_key = item.get("key") or ""
+        if _is_pdf_attachment(item_data):
+            pdf_src = resolve_zotero_attachment_pdf(
+                base, item_data, requested_att_key, zotero_dirs, base_att_dir, out_dir
+            )
+        parent_key = item_data.get("parentItem")
+        if parent_key:
+            st_p, p_res, _ = local_http_get_json(f"{base}/items/{urllib.parse.quote(parent_key)}", timeout=8)
+            if st_p == 200 and isinstance(p_res, dict) and "data" in p_res:
+                item = p_res
+                item_data = item.get("data") or {}
+
+    key = item.get("key") or ""
+    d = item_data
+    children: list[Any] = []
+    if d.get("itemType") != "attachment":
+        st_c, ch_res, _ = local_http_get_json(f"{base}/items/{urllib.parse.quote(key)}/children", timeout=8)
+        if st_c == 200 and isinstance(ch_res, list):
+            children = ch_res
+
+    pdf_attachments: list[dict[str, Any]] = []
     notes: list[str] = []
-    if isinstance(children, list):
-        for ch in children:
-            cd = ch.get("data") or {}
-            if cd.get("itemType") == "attachment" and cd.get("contentType") == "application/pdf":
-                cand = resolve_zotero_attachment_pdf(base, cd, ch.get("key", ""), zotero_dir, out_dir)
-                if cand is not None and pdf_src is None:
+    for ch in children:
+        cd = ch.get("data") or {}
+        ckey = ch.get("key", "")
+        if _is_pdf_attachment(cd):
+            cand = resolve_zotero_attachment_pdf(base, cd, ckey, zotero_dirs, base_att_dir, out_dir)
+            if cand is not None:
+                entry = {
+                    "key": ckey,
+                    "title": cd.get("title", ""),
+                    "filename": cd.get("filename") or cand.name,
+                    "path": str(cand.resolve()),
+                    "size_bytes": cand.stat().st_size,
+                }
+                pdf_attachments.append(entry)
+                if pdf_src is None:
                     pdf_src = cand
-            elif cd.get("itemType") == "note" and cd.get("note"):
-                notes.append(strip_html(cd["note"]))
+        elif cd.get("itemType") == "note" and cd.get("note"):
+            notes.append(strip_html(cd["note"]))
+
+    if requested_att_key and pdf_src is not None and not any(a["key"] == requested_att_key for a in pdf_attachments):
+        pdf_attachments.insert(
+            0,
+            {
+                "key": requested_att_key,
+                "title": d.get("title", ""),
+                "filename": pdf_src.name,
+                "path": str(pdf_src.resolve()),
+                "size_bytes": pdf_src.stat().st_size,
+            },
+        )
 
     creators = []
     for c in d.get("creators") or []:
@@ -505,7 +832,10 @@ def handle_zotero_local(
 
     meta = {
         "source_type": "zotero_local_api",
+        "zotero_api_root": api_root,
+        "zotero_scope": scope,
         "zotero_key": key,
+        "requested_attachment_key": requested_att_key,
         "title": d.get("title", ""),
         "authors": creators,
         "date": d.get("date", ""),
@@ -516,16 +846,22 @@ def handle_zotero_local(
         "notes": notes,
         "pdf_obtained": pdf_src is not None,
         "pdf_path": str(pdf_src.resolve()) if pdf_src else None,
+        "pdf_attachments": pdf_attachments,
     }
     meta_path = out_dir / "paper_meta.json"
     meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    if len(pdf_attachments) > 1 and not requested_att_key:
+        alt_desc = ", ".join(f"{a['key']}({a['filename']})" for a in pdf_attachments)
+        print(f"ZOTERO_INFO | multiple_pdfs={len(pdf_attachments)} | candidates={alt_desc}")
+
     if pdf_src:
         print(f"FETCH_OK | source=zotero_local_api | key={key} | pdf={pdf_src.resolve()} | meta={meta_path.resolve()}")
         return 0
+    checked_str = ", ".join(str(p) for p in zotero_dirs)
     print(
         f"ZOTERO_NO_LOCAL_PDF | key={key} | title={meta['title']!r} | meta={meta_path.resolve()} | "
-        f"Checked storage under {zotero_dir}. Provide --zotero-dir if your Zotero data folder is custom."
+        f"Checked storage under [{checked_str}]. Ensure the PDF attachment is synced locally or pass --zotero-dir."
     )
     return 2
 
@@ -534,13 +870,22 @@ def main() -> None:
     ap = argparse.ArgumentParser(
         description="Fetch paper metadata & PDF from arXiv, Open-Access DOI, direct PDF URL, or Zotero 7+ local API."
     )
-    ap.add_argument("--source", help="Local PDF path, arXiv ID/URL, DOI, or direct PDF URL.")
-    ap.add_argument("--zotero-key", help="Zotero item key (requires running Zotero 7+ local API).")
+    ap.add_argument("--source", help="Local PDF path, arXiv ID/URL, DOI, direct PDF URL, or zotero:// URI.")
+    ap.add_argument("--zotero-key", help="Zotero item/attachment key or zotero:// URI (requires Zotero 7+ local API).")
     ap.add_argument("--zotero-query", help="Search query against Zotero 7+ local API.")
     ap.add_argument(
+        "--zotero-url",
+        default=os.environ.get("ZOTERO_LOCAL_URL") or os.environ.get("ZOTERO_LOCAL_API"),
+        help="Optional custom Zotero local API base URL (default: auto-detect from prefs.js / localhost:23119).",
+    )
+    ap.add_argument(
+        "--zotero-group",
+        help="Optional Zotero group library ID (auto-detected from zotero://groups/<id>/... URIs).",
+    )
+    ap.add_argument(
         "--zotero-dir",
-        default=str(Path.home() / "Zotero"),
-        help="Optional fallback Zotero data directory if /file API lookup fails (default: ~/Zotero).",
+        default=None,
+        help="Optional fallback Zotero data directory if /file API lookup fails (auto-detected from prefs.js / ~/Zotero).",
     )
     ap.add_argument(
         "--email",
@@ -552,6 +897,7 @@ def main() -> None:
 
     out_dir = Path(args.out).expanduser().resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
+    explicit_zdir = Path(args.zotero_dir).expanduser() if args.zotero_dir else None
 
     if args.zotero_key or args.zotero_query:
         sys.exit(
@@ -559,7 +905,9 @@ def main() -> None:
                 out_dir=out_dir,
                 zotero_key=args.zotero_key,
                 zotero_query=args.zotero_query,
-                zotero_dir=Path(args.zotero_dir).expanduser(),
+                zotero_dir=explicit_zdir,
+                zotero_url=args.zotero_url,
+                zotero_group=args.zotero_group,
             )
         )
 
@@ -567,6 +915,18 @@ def main() -> None:
         ap.error("Provide either --source, --zotero-key, or --zotero-query.")
 
     src = args.source.strip()
+    if parse_zotero_uri(src) is not None:
+        sys.exit(
+            handle_zotero_local(
+                out_dir=out_dir,
+                zotero_key=src,
+                zotero_query=None,
+                zotero_dir=explicit_zdir,
+                zotero_url=args.zotero_url,
+                zotero_group=args.zotero_group,
+            )
+        )
+
     local_p = Path(src).expanduser()
     if local_p.exists() and local_p.is_file():
         data = local_p.read_bytes()

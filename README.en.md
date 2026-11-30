@@ -95,7 +95,7 @@ pip install -r requirements.txt
 | **arXiv ID / URL** (`1706.03762`, etc.) | None | Built-in `scripts/fetch_paper.py` fetches Atom metadata and downloads the complete PDF. |
 | **Open-Access DOI** (`10.1051/...`) | None | Fetches Crossref metadata and checks OpenAlex, Europe PMC, Semantic Scholar, and optional Unpaywall for legal OA PDFs. |
 | **Paywalled DOI** (`10.1109/...`) | None | Saves bibliographic metadata and stops (`exit 2`) asking for a local PDF or Zotero item—never fabricates content or uses unauthorized sources. |
-| **Zotero 7+ Local Library** | None | Compatible with Zotero 7 / 8 / 9 / 10 via the local API (`127.0.0.1:23119`); reads metadata/notes and auto-resolves local PDFs (including custom data folders). Also reuses `zotero-cli` / `zotero-mcp` if installed. |
+| **Zotero 7+ Local Library** | None | Compatible with Zotero 7 / 8 / 9 / 10 via `zotero://` URIs (including attachment links & group libraries), title queries, or item keys; bypasses system proxies and auto-detects custom ports, data folders, and linked-attachment base dirs. Also reuses `zotero-cli` / `zotero-mcp` if installed. |
 | **Markdown / LaTeX Manuscript** | None | Reads standalone manuscripts or paper folders with figures (PNG / SVG) directly—no compiled PDF required—and can also flag missing symbols or text–figure discrepancies. |
 
 ---
@@ -200,7 +200,7 @@ paper-deep-reader/
 - **Why did a DOI return `PAYWALL_OR_NO_OA_PDF`?**  
   Subscription publishers do not expose full-text PDFs through public APIs. `fetch_paper.py` queries legal open-access sources only and stops rather than letting the model guess equations or tables from an abstract. Supply a local PDF or read via Zotero. Setting `UNPAYWALL_EMAIL=you@example.com` also enables Unpaywall lookups for repository/author-accepted versions.
 - **How do I enable Zotero 7+ Local API?**  
-  Open Zotero (7 / 8 / 9 / 10) → **Settings → Advanced → General** → enable *"Allow other applications on this computer to communicate with Zotero"*. The script resolves the actual disk path automatically via the `/file` endpoint, even for custom Zotero data folders.
+  Open Zotero (7 / 8 / 9 / 10) → **Settings → Advanced** (General / Miscellaneous) → enable *"Allow other applications on this computer to communicate with Zotero"*. `fetch_paper.py` automatically bypasses system proxies and resolves custom ports, custom data folders, linked-attachment base directories, and `zotero://` URIs (override port via `ZOTERO_LOCAL_URL` or `--zotero-url` if needed).
 - **Does the generated HTML work 100% offline?**  
   **Yes, by default.** All styles, interactive scripts, tables, vector charts, cropped figures, and compact KaTeX fonts are embedded directly inside the single `.html` file—just double-click in any browser with zero network or local server needed. Pass `--cdn-katex` to `scripts/assemble_html.py` only if you want smaller files for online web hosting.
 

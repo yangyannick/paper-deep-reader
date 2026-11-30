@@ -30,7 +30,7 @@ Resolve the source paper via the lightest path, and **prefer the most complete e
 2. **Built-in zero-dependency fetcher (`scripts/fetch_paper.py`, Python stdlib only)**:
    - **arXiv ID / URL**: `python scripts/fetch_paper.py --source <arXiv_ID_or_URL> --out <workdir>`
    - **DOI (Open Access)**: `python scripts/fetch_paper.py --source <DOI> --out <workdir>` — retrieves Crossref metadata and searches legal OA PDFs (OpenAlex, Europe PMC, Semantic Scholar, optional Unpaywall via `--email`/`UNPAYWALL_EMAIL`). On paywalled papers (exit code `2`, `PAYWALL_OR_NO_OA_PDF`), **stop and ask the user for a local PDF or Zotero item**—never fabricate content from an abstract and never use unauthorized sources.
-   - **Zotero 7+ Local API**: `python scripts/fetch_paper.py --zotero-query "<paper title>" --out <workdir>` (or `--zotero-key <KEY>`) queries `127.0.0.1:23119` and resolves the local PDF path, metadata, and notes.
+   - **Zotero 7+ Local API**: `python scripts/fetch_paper.py --zotero-query "<paper title>" --out <workdir>` (or `--source "zotero://..."` / `--zotero-key <ITEM_OR_ATTACHMENT_KEY>`) auto-detects the local Zotero port and data/attachment directories while bypassing system proxies (override via `--zotero-url` / `ZOTERO_LOCAL_URL`), resolving personal or group-library PDFs, parent metadata, and notes.
 3. **Optional MCP / CLI tools**: Use installed `zotero-cli`, `zotero-mcp`, or paper-search MCP directly when available.
 
 Store all intermediate files (extracted text, page PNGs, `reading_plan.md`, widget fragments, plotting scripts, QA screenshots) inside a dedicated temporary task directory (honoring workspace rules such as `temp/<task>/`); never litter the repository root.
