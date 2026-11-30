@@ -813,6 +813,7 @@
       return normMathKey(
         (s || '')
           .replace(/\$/g, '')
+          .replace(/\\([\\,;:! ]|(?:q?quad|enspace|thinspace)\b)/g, (_, g) => g === '\\' ? '\\\\' : '')
           .replace(/\\(?:mathrm|mathbf|boldsymbol|textbf|text|mathit|mathcal|operatorname)\s*\{([^}]*)\}/g, '$1')
           .replace(/\\hat\s*(?:\{([^}]*)\}|(\\[a-zA-Z]+|[A-Za-z]))/g, '$1$2\uE001')
           .replace(/\\bar\s*(?:\{([^}]*)\}|(\\[a-zA-Z]+|[A-Za-z]))/g, '$1$2\uE002')

@@ -110,6 +110,7 @@ def _norm_sym_token(s: str) -> str:
     t = re.sub(r"<sub[^>]*>(.*?)</sub>", r"_\1", t, flags=re.I | re.S)
     t = re.sub(r"<sup[^>]*>(.*?)</sup>", r"^\1", t, flags=re.I | re.S)
     t = re.sub(r"<[^>]+>", "", t)
+    t = re.sub(r"(?<!\\)\\(?:[,;:! ]|(?:q?quad|enspace|thinspace)\b)", "", t)
     t = re.sub(r"\\(?:mathrm|mathbf|boldsymbol|bm|textbf|text|mathit|mathcal|operatorname)\s*\{([^}]*)\}", r"\1", t)
     t = re.sub(r"\\(?:hat|widehat)\s*(?:\{([^}]*)\}|(\\[a-zA-Z]+|[A-Za-z]))", lambda m: (m.group(1) or m.group(2)) + "\ue001", t)
     t = re.sub(r"\\(?:bar|overline)\s*(?:\{([^}]*)\}|(\\[a-zA-Z]+|[A-Za-z]))", lambda m: (m.group(1) or m.group(2)) + "\ue002", t)
@@ -150,7 +151,7 @@ def _extract_latex_symbols(latex: str, skip_lhs_def: bool = False) -> list[tuple
     # record the standalone LHS token so defining equations don't self-flag their own target quantity.
     lhs_keys: set[str] = set()
     if skip_lhs_def:
-        for clause in re.split(r"\\qquad|\\quad|\\\\|;", s):
+        for clause in re.split(r"\\qquad|\\quad|\\\\|(?<!\\);", s):
             eq_m = re.match(r"^\s*([^=<>]+?)\s*(?:=|\\equiv|\\sim|\\simeq)\s*", clause)
             if eq_m:
                 lhs = eq_m.group(1).strip()
@@ -600,6 +601,30 @@ def main() -> None:
                         f"Figure #{idx} [data-view-panel] has inline display:none or hidden; omit it and let widgets.js manage visibility."
                     )
                     break
+        if re.search(r"<img\b", block, flags=re.I) and not re.search(r'\bfig-guide\b', block):
+            cap_m = re.search(r"<figcaption\b[^>]*>(.*?)</figcaption>", block, flags=re.S | re.I)
+            cap_plain = re.sub(r"<[^>]+>", " ", cap_m.group(1)).strip() if cap_m else ""
+            cap_sub = re.sub(
+                r"^(?:(?:原文|附录|补充材料)?图\s*[A-Za-z0-9.-]+|(?:Supplementary\s+|Extended\s+Data\s+)?Fig(?:ure|\.)\s*[A-Za-z0-9.-]+)",
+                "",
+                cap_plain,
+                flags=re.I,
+            )
+            cap_sub = re.sub(
+                r"(?:原文|论文|主文|附录|补充材料)?\s*第\s*\d+(?:\s*[-–—]\s*\d+)?\s*页|\bp{1,2}\.?\s*\d+(?:\s*[-–—]\s*\d+)?",
+                "",
+                cap_sub,
+                flags=re.I,
+            )
+            cap_sub = re.sub(r"[\s.,;:·—–\-。，；：、（）()\[\]]+", "", cap_sub)
+            cjk_len = len(re.findall(r"[\u4e00-\u9fff]", cap_sub))
+            if cjk_len < 8 and len(cap_sub) < 20:
+                fid_m = re.search(r'\bid="([^"]+)"', block)
+                flabel = f"#{fid_m.group(1)}" if fid_m else f"#{idx}"
+                warnings.append(
+                    f"Cropped source figure {flabel} has neither .fig-guide nor a substantive <figcaption> "
+                    f"(add .fig-guide for labels/flow/visual encodings, or write a brief explanatory <figcaption>)."
+                )
 
     fig_parts = re.split(r"(<figure\b.*?</figure>)", text, flags=re.S)
     consec_figs = 0
