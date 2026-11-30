@@ -13,6 +13,7 @@ Checks:
   9. Optional source figure/table coverage audit against `--inventory source_inventory.json` via `data-src`
 """
 import argparse
+import html as html_lib
 import json
 import re
 import shutil
@@ -311,10 +312,11 @@ def _extract_latex_symbols(latex: str, skip_lhs_def: bool = False) -> list[tuple
     return found
 
 
-def _extract_div_block(html: str, start_pos: int) -> tuple[str, int]:
-    """Return balanced <div ...>...</div> slice starting at start_pos."""
+def _extract_tag_block(html: str, tag: str, start_pos: int) -> tuple[str, int]:
+    """Return balanced <tag ...>...</tag> slice starting at start_pos."""
     depth = 0
-    for m in re.finditer(r"<div\b[^>]*>|</div>", html[start_pos:], flags=re.I):
+    pat = re.compile(rf"<{tag}\b[^>]*>|</{tag}>", flags=re.I)
+    for m in pat.finditer(html[start_pos:]):
         if m.group(0).startswith("</"):
             depth -= 1
             if depth == 0:
@@ -322,7 +324,124 @@ def _extract_div_block(html: str, start_pos: int) -> tuple[str, int]:
                 return html[start_pos:end], end
         else:
             depth += 1
-    return html[start_pos : start_pos + 4000], min(len(html), start_pos + 4000)
+    return html[start_pos : start_pos + 8000], min(len(html), start_pos + 8000)
+
+
+def _extract_div_block(html: str, start_pos: int) -> tuple[str, int]:
+    """Return balanced <div ...>...</div> slice starting at start_pos."""
+    return _extract_tag_block(html, "div", start_pos)
+
+
+def _strip_div_by_class(chunk: str, class_re: str) -> str:
+    """Remove all balanced <div class="...<class_re>..."> blocks from chunk."""
+    out: list[str] = []
+    pos = 0
+    pat = re.compile(rf'<div\b[^>]*class="[^"]*\b(?:{class_re})\b[^"]*"[^>]*>', flags=re.I)
+    while True:
+        m = pat.search(chunk, pos)
+        if not m:
+            out.append(chunk[pos:])
+            break
+        out.append(chunk[pos : m.start()])
+        _, end = _extract_div_block(chunk, m.start())
+        pos = end
+    return "".join(out)
+
+
+def _clean_claim_text(frag: str) -> str:
+    t = re.sub(r"<svg\b.*?</svg>", " ", frag, flags=re.S | re.I)
+    t = re.sub(r"<[^>]+>", " ", t)
+    t = html_lib.unescape(t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def _extract_claim_check_lines(dom_only: str) -> list[str]:
+    """Extract rendered high-compression claims (KPI, abstract, optional data-claim-review, conclusion)."""
+    lines: list[str] = []
+    seen: set[str] = set()
+
+    def _add(tag: str, txt: str) -> None:
+        norm = re.sub(r"\s+", " ", txt).strip()
+        if not norm or norm in seen:
+            return
+        seen.add(norm)
+        lines.append(f"[{tag}] {norm}")
+
+    # 1. Hero KPI cards (each card as one unit: num | label | sub)
+    for km in re.finditer(r'<(div|article|li)\b[^>]*class="[^"]*\bkpi-cell\b[^"]*"[^>]*>', dom_only, flags=re.I):
+        cell, _ = _extract_tag_block(dom_only, km.group(1), km.start())
+        parts: list[str] = []
+        for cls in ("kpi-num", "kpi-label", "kpi-sub"):
+            pm = re.search(rf'<(div|span|p)\b[^>]*class="[^"]*\b{cls}\b[^"]*"[^>]*>', cell, flags=re.I)
+            if pm:
+                pblk, _ = _extract_tag_block(cell, pm.group(1), pm.start())
+                pt = _clean_claim_text(pblk)
+                if pt:
+                    parts.append(pt)
+        _add("KPI", " | ".join(parts) if parts else _clean_claim_text(cell))
+
+    # 2. Structured Core Abstract (.exec-summary on <div> or <section>: complete paragraphs and list items)
+    for em in re.finditer(r'<(div|section|article)\b[^>]*class="[^"]*\bexec-summary\b[^"]*"[^>]*>', dom_only, flags=re.I):
+        blk, _ = _extract_tag_block(dom_only, em.group(1), em.start())
+        for im in re.finditer(r"<(p|li)\b[^>]*>(.*?)</\1>", blk, flags=re.S | re.I):
+            _add("ABSTRACT", _clean_claim_text(im.group(2)))
+
+    # 3. Optional explicit [data-claim-review] elements (conclusion, figure captions, or key claim blocks)
+    for cm in re.finditer(r"<([a-zA-Z0-9]+)\b[^>]*\bdata-claim-review\b[^>]*>", dom_only, flags=re.I):
+        tag = cm.group(1).lower()
+        blk, _ = _extract_tag_block(dom_only, tag, cm.start())
+        if tag in ("p", "li", "figcaption"):
+            _add("CLAIM", _clean_claim_text(blk))
+        else:
+            trimmed = _strip_div_by_class(blk, r"audit-grid|sources-box|transfer-grid|table-wrap|lab-box")
+            trimmed = re.sub(r"<details\b.*?</details>", " ", trimmed, flags=re.S | re.I)
+            items = list(re.finditer(r"<(p|li|figcaption)\b[^>]*>(.*?)</\1>", trimmed, flags=re.S | re.I))
+            if items:
+                for im in items:
+                    _add("CLAIM", _clean_claim_text(im.group(2)))
+            else:
+                _add("CLAIM", _clean_claim_text(trimmed))
+
+    # 4. Auto-located Conclusion section paragraphs (backward-compatible with pages without data-claim-review)
+    concl_heading_re = re.compile(r"结论|总结|结语|展望|conclusion|concluding|takeaway", flags=re.I)
+    preferred_items: list[str] = []
+    fallback_items: list[str] = []
+    pos = 0
+    sec_re = re.compile(r"<section\b[^>]*>", flags=re.I)
+    while True:
+        sm = sec_re.search(dom_only, pos)
+        if not sm:
+            break
+        sblk, end = _extract_tag_block(dom_only, "section", sm.start())
+        pos = end
+        open_tag = sm.group(0)
+        if re.search(r'\bhero-card\b', open_tag, flags=re.I) or re.search(r'\bexec-summary\b', sblk, flags=re.I):
+            continue
+        cleaned = _strip_div_by_class(sblk, r"audit-grid|sources-box|transfer-grid|table-wrap|lab-box|aside-note")
+        cleaned = re.sub(r"<(?:details|figure|table)\b.*?</(?:details|figure|table)>", " ", cleaned, flags=re.S | re.I)
+        # Keep prose before a Limitations/Scope subheading inside a combined Closing section
+        lim_split = re.split(
+            r"<h[23]\b[^>]*>[^<]*(?:局限|边界|限制|limitations?|scope\s+boundar|caveats?)[^<]*</h[23]>",
+            cleaned,
+            maxsplit=1,
+            flags=re.I,
+        )
+        lead_prose = lim_split[0]
+        ps = [_clean_claim_text(m.group(2)) for m in re.finditer(r"<(p|li)\b[^>]*>(.*?)</\1>", lead_prose, flags=re.S | re.I)]
+        ps = [p for p in ps if p]
+        if not ps:
+            continue
+        head_m = re.search(r"<h[23]\b[^>]*>(.*?)</h[23]>", sblk, flags=re.S | re.I)
+        head_txt = _clean_claim_text(head_m.group(1)) if head_m else ""
+        if concl_heading_re.search(head_txt):
+            preferred_items = ps
+        else:
+            fallback_items = ps
+
+    for ptxt in (preferred_items or fallback_items):
+        _add("CONCLUSION", ptxt)
+
+    return lines
 
 
 def _audit_equation_symbols(dom_only: str) -> tuple[list[str], list[str]]:
@@ -441,6 +560,11 @@ def main() -> None:
     ap.add_argument(
         "--inventory",
         help="Optional path to source_inventory.json from extract_pdf.py to audit data-src coverage (WARN only).",
+    )
+    ap.add_argument(
+        "--claim-check",
+        action="store_true",
+        help="Echo rendered KPI, abstract, conclusion, and optional data-claim-review blocks for source verification (read-only).",
     )
     args = ap.parse_args()
 
@@ -717,6 +841,12 @@ def main() -> None:
         print(f"  WARN: {w}")
     for e in errors:
         print(f"  FAIL: {e}")
+
+    if args.claim_check:
+        claims = _extract_claim_check_lines(dom_only)
+        print("CLAIM_CHECK (verify numbers, comparators & essential scope/conditions directly against the source paper):")
+        for cl in claims:
+            print(f"  {cl}")
 
     if errors:
         sys.exit(1)

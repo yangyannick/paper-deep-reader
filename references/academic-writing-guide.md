@@ -20,7 +20,9 @@ Write `<workdir>/reading_plan.md` once right after page inspection and upfront n
 ```markdown
 # Reading Plan (Internal)
 - Edition: <journal / preprint version, page count, Appendix/Supplement scope>
-- Hero Picks (0–4, omit if paper has no standalone highlight cards): <value/proposition> | <label> | <why irreplaceable>
+- Key Claims Lock (headline claims entering Hero, Abstract, or Conclusion; count follows the paper):
+  | Claim | Essential Scope & Conditions | Source |
+  | <claim or value> | <task/domain, comparator, premise, or exception that changes meaning/strength> | <§ / Tab. / Thm. / p.> |
 - Glossary Lock: <Term -> Fixed Translation>; Keep Original: <standard names, metrics, operators>
 - Section Weighting: Core Obstacles (<§...>) | Standard (<§...>) | Routine/Fold (<§...>)
 - Coverage Map:
@@ -47,6 +49,7 @@ Write `<workdir>/reading_plan.md` once right after page inspection and upfront n
 
 - **Hero Highlights (`.kpi-grid`, `On-demand`, 0–4 cells)**: Placed directly under `.hero-body` inside `.hero-card` (full-bleed bottom strip) **when the paper has 2–4 irreplaceable quantitative breakthroughs or crisp standalone propositions**. Omit `.kpi-grid` cleanly on theoretical, proof-centered, or survey papers where highlight tiles would feel forced.
 - **Structured Core Abstract (`.exec-summary`)**: A complete, dignified, self-contained summary of the paper itself—**1 framing paragraph** (`<p>`) + **concise bullets** (`<ul>`) structured along the paper's own genre (e.g., empirical: problem → method → findings → boundary; theoretical: question → main theorem → proof idea → assumptions; survey: scope → taxonomy → consensus & open tensions)—never force an empirical 4-slot template onto a non-empirical paper.
+  - **Claim scope fidelity (Entry, Body & Closing)**: Every qualifier that changes a claim's meaning or evidential strength must travel with the claim and be verified against the source before delivery. High-compression claims must hold when read standalone: treat each KPI card as one unit (value + label + sub-caption together carrying its essential scope); when a paragraph or adjacent clauses list multiple tasks, populations, or conditions, keep any strong comparison's scope, comparator, premise, or exception inside the same sentence rather than letting a narrow result inherit a broader subject.
   - **Hard red lines**: Never put webpage reading instructions ("how to skim this page") or minor secondary discrepancies into Entry; avoid copying Hero numbers verbatim unless essential for coherence.
 - **Whole-Paper Panorama (`On-demand`, NOT default)**: Draw a clickable overview diagram **only** when the paper's structure is non-linear (where the left outline cannot convey parallel branches, dependency graphs, or multi-module coupling, and the paper lacks its own overview diagram). Skip it on standard linear papers.
 
@@ -101,7 +104,7 @@ Every reading aid belongs to one of **three distinct cognitive roles**. Because 
 
 ## 6. Closing Layer
 
-1. **Author Conclusion (concise)**: State the paper's closing takeaway and author-noted future directions without re-listing results already shown.
+1. **Author Conclusion (concise)**: State the paper's closing takeaway and author-noted future directions without re-listing results already shown, preserving each claim's essential scope and conditions.
 2. **Limitations & Scope Boundaries (always present)**: Grounded strictly in the paper's text, tables, figures, and footnotes (unverified assumptions, scaling/sample limits, methodological caveats, unmeasured trade-offs, external-validity bounds), ordered by severity in `.audit-grid`. Place non-substantive edition or typographical discrepancies in a quiet `.errata-note` inside `.sources-box` rather than inflating them into a top-level limitation card.
 3. **Extensions / Implications (`On-demand`)**: Include only when the user asks a transfer/application question or the paper draws independent practical/theoretical implications not already stated in the body.
 4. **Sources Box (`.sources-box`, 2–4 lines)**: Full citation, DOI / arXiv / official repository or data link, exact edition read, and optional `.errata-note`.

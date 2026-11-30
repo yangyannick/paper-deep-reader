@@ -52,7 +52,7 @@ Store all intermediate files (extracted text, page PNGs, `reading_plan.md`, widg
    - **Tier 2 (Optional public web calibration — open-ended queries only)**: Only when the paper carries a public identifier (arXiv ID, DOI, or published venue) and web search is available, run at most 1–2 concise open-ended queries (`<paper title>` + generic pain-point words such as `confusing / intuition / walkthrough / explained`, snippets only)—**never pre-seed specific sub-mechanism or equation names into the query**, and never query private or unpublished titles.
    - **Tier 3 (Local mentor fallback)**: When offline or unindexed, ask which points an adjacent-field graduate student would pause on in a group meeting.
    - **Fact Firewall**: External and prior knowledge discovers *what is hard and what aid to build*—never overrides Source Layer facts; non-PDF context belongs strictly inside `.aside-note`.
-   - Write a compact `<workdir>/reading_plan.md` (tables & keywords only—keep Coverage Map, Glossary Lock, and Obstacle→Aid Diagnosis Table; no paragraph pre-drafts). Run end-to-end autonomously by default; pause to confirm the Obstacle→Aid table *only* if the user asks to preview the plan first.
+   - Write a compact `<workdir>/reading_plan.md` (tables & keywords only—keep Key Claims Lock, Coverage Map, Glossary Lock, and Obstacle→Aid Diagnosis Table; no paragraph pre-drafts). Run end-to-end autonomously by default; pause to confirm the Obstacle→Aid table *only* if the user asks to preview the plan first.
 
 ### Stage 2 · Synthesis & Main-Thread Modular Authoring
 Read `references/academic-writing-guide.md` before drafting `body.html`, and `references/diagram-and-layout-guide.md` before planning interactive components or custom SVGs.
@@ -77,13 +77,14 @@ Read `references/diagram-and-layout-guide.md` and `references/plotting-guide.md`
   ```
 
 ### Stage 4 · Dual-Layer QA & Delivery
-1. Chain assembly + static QA (with `--inventory`) + headless-Chrome audit/screenshots in **one shell command** (using your host shell's sequential chaining syntax):
+1. Chain assembly + static QA (with `--inventory` and `--claim-check`) + headless-Chrome audit/screenshots in **one shell command** (using your host shell's sequential chaining syntax):
    ```bash
-   python scripts/qa_static.py <output/paper.html> --inventory <workdir>/source_inventory.json
+   python scripts/qa_static.py <output/paper.html> --inventory <workdir>/source_inventory.json --claim-check
    python scripts/qa_browser_shots.py --html <output/paper.html> --out <workdir>/qa_shots
    ```
    - Fix every `FAIL` and geometric/runtime audit issue (`qa_browser_shots.py` measures true unclipped page height, checks runtime errors, overflow, broken images, KaTeX errors, `.diag-svg` and `.lab-box` SVG geometry plus HTML DOM integrity—such as unescaped unknown tags or empty buttons/headers—across interactive smoke clicks, slices full page height into `2500px` PNGs, and emits `lab_states.png` whenever `.lab-box` widgets have non-default discrete modes).
    - **Resolve every source-coverage and equation-symbol `WARN`**: add any missing source figure/table with `data-src` (or verify false positives in `source_inventory.json`), ensure `<table data-sym-table>` uses KaTeX `$...$`, and unpack or index any equation symbol flagged as unexplained locally and absent from the symbol table.
+   - **Verify rendered claims against the source (`--claim-check`)**: Review the final rendered KPI cards, abstract, conclusion, and any optional `data-claim-review` blocks echoed by `qa_static.py --claim-check` directly against the source paper. Use `reading_plan.md` only to locate evidence—never as authority over the source: if the supporting source passage is not in view, reopen `pdf_text.txt` or the corresponding `pdf_pages/page_NN.png` (preferring the page image whenever table headers, footnotes, or notation determine scope). Confirm every whole claim's numbers, comparators, and essential scope/conditions hold standalone, and fix any drift in the HTML before delivery.
    - Inspect all QA slices (plus `lab_states.png` if generated) in **one parallel `read_file` batch**; fix any hard defect (broken render, overlap, clipped text, JS error, unclear state switch) until clean, and cap purely cosmetic polish at 1 pass.
 2. **Delivery & Fast Hot-Update Protocol**:
    - **Initial run**: Deliver standalone HTML only; never overwrite an earlier unrelated file, and never export PDF unless explicitly requested.
